@@ -1,8 +1,11 @@
 import { join } from 'node:path';
 import { createApp } from './app.js';
+import { createAbsences } from './absences.js';
 import { createAuth } from './auth.js';
 import { openDatabase } from './db.js';
 import { createRequests } from './requests.js';
+import { createSkills } from './skills.js';
+import { createSummary } from './summary.js';
 import { createTeam } from './team.js';
 import { createVacations } from './vacations.js';
 
@@ -27,9 +30,13 @@ if (process.env.SEED_JSON && team.seed(JSON.parse(process.env.SEED_JSON))) {
 team.fillColors();
 
 const secret = db.prepare("SELECT value FROM settings WHERE key = 'session_secret'").get().value;
+const requests = createRequests(db);
 const app = createApp({
   team,
-  requests: createRequests(db),
+  requests,
+  absences: createAbsences(db),
+  skills: createSkills(db),
+  summary: createSummary(db, requests),
   vacations: createVacations(db),
   auth: createAuth({ password, secret, secure: onRailway }),
   // Muda a cada publicação; as páginas abertas usam isso para se atualizar.

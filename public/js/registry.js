@@ -3,6 +3,9 @@ import { refresh, store } from './store.js';
 import { cropPhoto } from './photo.js';
 import { vacationsPage } from './calendar.js';
 import { requestsView } from './requests.js';
+import { absencesPage } from './absences.js';
+import { skillsPage } from './skills.js';
+import { summaryPage } from './summary.js';
 
 const UNITS = ['kg', 'cx', 'pct', 'fardo', 'un'];
 
@@ -146,7 +149,7 @@ function operatorsPage() {
     : h('p', { class: 'empty' }, 'Nenhum colaborador cadastrado.')];
 }
 
-const AREAS = { linhas: linesPage, colaboradores: operatorsPage, ferias: vacationsPage, pedidos: requestsView };
+const AREAS = { linhas: linesPage, colaboradores: operatorsPage, ferias: vacationsPage, faltas: absencesPage, treinamentos: skillsPage, pedidos: requestsView, resumo: summaryPage };
 const count = (total, one, many) => (total ? `${total} ${total === 1 ? one : many}` : `Nenhuma ${one} ainda`);
 
 /** Quem sai no mês de férias mais próximo. */
@@ -160,7 +163,11 @@ function nextVacation() {
 }
 
 async function hub() {
-  const last = (await api('GET', '/requests')).filter((r) => !r.cancelled_at).map((r) => r.date).sort().at(-1);
+  const requests = await api('GET', '/requests');
+  const open = requests.filter((r) => ['pending', 'partial'].includes(r.status)).length;
+  const absent = store.activeOperators.filter((o) => store.absences.some((a) => a.operator_id === o.id && a.start_date <= store.today && a.end_date >= store.today));
+  const covered = store.activeLines.filter((line) => store.trainedOn(line.id).length).length;
+  const month = monthName(`${store.today.slice(0, 7)}-01`).split(' ')[0];
   const tile = (tone, path, title, detail, open) => {
     const content = [h('span', { class: `badge ${tone}` }, icon(path)), h('b', {}, title), h('small', {}, detail)];
     return typeof open === 'string' ? h('a', { class: 'tile', href: `#explorar/${open}` }, content)
@@ -168,11 +175,14 @@ async function hub() {
   };
   return [h('div', { class: 'head' }, h('h1', {}, 'Explorar')), h('div', { class: 'tiles' },
     tile('blue', 'M3 20V10l6 4v-4l6 4V5h5v15zM7 17h1M11.5 17h1M16 17h1', 'Linhas de produção', count(store.activeLines.length, 'linha', 'linhas'), 'linhas'),
-    tile('green', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20v-1.500a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 4.300a3.5 3.5 0 0 1 0 6.400M18 13.800a5 5 0 0 1 3.5 4.700V20', 'Colaboradores', count(store.activeOperators.length, 'pessoa', 'pessoas'), 'colaboradores'),
-    tile('amber', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4', 'Férias', nextVacation(), 'ferias'),
-    tile('purple', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', 'Pedidos ao almoxarifado', last ? `Último em ${fullDate(last)}` : 'Nenhum pedido ainda', 'pedidos'),
-    tile('pink', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21v-1.500a5.5 5.5 0 0 1 5.5-5.500h4a5.5 5.5 0 0 1 5.5 5.500V21', 'Gestora', store.manager?.name ?? 'Ninguém cadastrado', editManager),
-    tile('gray', 'M4 6h16v14H4zM4 10.500h16M8.5 3.500V8M15.5 3.500V8M9 15.500l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom))];
+    tile('green', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 4.3a3.5 3.5 0 0 1 0 6.4M18 13.8a5 5 0 0 1 3.5 4.7V20', 'Colaboradores', count(store.activeOperators.length, 'pessoa', 'pessoas'), 'colaboradores'),
+    tile('amber', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4', 'Férias', nextVacation(), 'ferias'),
+    tile('red', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16.5 6.5l5 5M21.5 6.5l-5 5', 'Faltas e atestados', absent.length > 2 ? `${absent.length} fora hoje` : absent.length ? `Hoje: ${absent.map((o) => o.name).join(' e ')}` : 'Ninguém hoje', 'faltas'),
+    tile('teal', 'M12 4L2 9l10 5 10-5zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9v6', 'Quem sabe operar', covered ? `${covered} de ${store.activeLines.length} linhas` : 'Nada marcado ainda', 'treinamentos'),
+    tile('purple', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', 'Pedidos ao almoxarifado', open ? `${open} a receber` : requests.length ? 'Tudo recebido' : 'Nenhum pedido ainda', 'pedidos'),
+    tile('orange', 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7', 'Resumo do mês', `PDF de ${month}`, 'resumo'),
+    tile('pink', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21v-1.5a5.5 5.5 0 0 1 5.5-5.5h4a5.5 5.5 0 0 1 5.5 5.5V21', 'Gestora', store.manager?.name ?? 'Ninguém cadastrado', editManager),
+    tile('gray', 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8M9 15.5l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom))];
 }
 
 /** Explorar abre em cartões; cada um leva à sua área. */

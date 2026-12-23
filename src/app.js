@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { summaryPdf } from './pdf.js';
 import { InputError } from './validate.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -51,7 +52,7 @@ async function readPhoto(request) {
   return readBody(request);
 }
 
-export function createApp({ team, requests, vacations, auth, version = 'dev' }) {
+export function createApp({ team, requests, vacations, absences, skills, summary, auth, version = 'dev' }) {
   const routes = [
     ['GET', /^\/api\/state$/, () => team.state()],
     ['POST', /^\/api\/lines$/, async (r) => team.createLine(await readJson(r))],
@@ -71,6 +72,14 @@ export function createApp({ team, requests, vacations, auth, version = 'dev' }) 
     ['POST', /^\/api\/vacations$/, async (r) => vacations.create(await readJson(r))],
     ['PATCH', /^\/api\/vacations\/(\d+)$/, async (r, [id]) => vacations.update(id, await readJson(r))],
     ['DELETE', /^\/api\/vacations\/(\d+)$/, (r, [id]) => vacations.remove(id)],
+    ['POST', /^\/api\/absences$/, async (r) => absences.create(await readJson(r))],
+    ['PATCH', /^\/api\/absences\/(\d+)$/, async (r, [id]) => absences.update(id, await readJson(r))],
+    ['DELETE', /^\/api\/absences\/(\d+)$/, (r, [id]) => absences.remove(id)],
+    ['PUT', /^\/api\/lines\/(\d+)\/skills$/, async (r, [id]) => skills.setForLine(id, (await readJson(r)).operator_ids)],
+    ['PUT', /^\/api\/operators\/(\d+)\/skills$/, async (r, [id]) => skills.setForOperator(id, (await readJson(r)).line_ids)],
+    ['POST', /^\/api\/requests\/(\d+)\/receipts$/, async (r, [id]) => requests.receive(id, await readJson(r))],
+    ['POST', /^\/api\/receipts\/(\d+)\/cancel$/, async (r, [id]) => requests.cancelReceipt(id, await readJson(r))],
+    ['GET', /^\/api\/summary$/, (r, _, query) => summary(query.get('month'))],
     ['GET', /^\/api\/requests$/, (r, _, query) => requests.list(Object.fromEntries(query))],
     ['POST', /^\/api\/requests$/, async (r) => requests.create(await readJson(r))],
     ['PATCH', /^\/api\/requests\/(\d+)$/, async (r, [id]) => requests.edit(id, await readJson(r))],
@@ -111,6 +120,15 @@ export function createApp({ team, requests, vacations, auth, version = 'dev' }) 
           'Content-Disposition': 'attachment; filename="pedidos-almoxarifado.csv"',
         });
         return response.end(csv);
+      }
+      if (url.pathname === '/api/summary.pdf' && request.method === 'GET') {
+        const data = summary(url.searchParams.get('month'));
+        const pdf = await summaryPdf(data);
+        response.writeHead(200, {
+          'Content-Type': 'application/pdf', 'Cache-Control': 'no-store',
+          'Content-Disposition': `attachment; filename="resumo-${data.month}.pdf"`,
+        });
+        return response.end(pdf);
       }
       for (const [method, pattern, handler] of routes) {
         const match = request.method === method && url.pathname.match(pattern);

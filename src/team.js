@@ -92,6 +92,8 @@ export function createTeam(db, { now = today } = {}) {
         today: day,
         count_from: db.prepare("SELECT value FROM settings WHERE key = 'count_from'").get()?.value ?? null,
         vacations: db.prepare('SELECT * FROM vacations ORDER BY month, start_date, id').all(),
+        absences: db.prepare('SELECT * FROM absences ORDER BY start_date DESC, id DESC').all(),
+        skills: db.prepare('SELECT operator_id, line_id FROM skills').all(),
         manager: db.prepare(`
           SELECT name, role, CASE WHEN photo IS NULL THEN 0 ELSE photo_version END AS photo
           FROM manager`).get() ?? null,

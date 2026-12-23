@@ -1,6 +1,8 @@
 import { api, attempt, avatar, closeButton, field, form, formatNumber, fullDate, h, openDialog, tag } from './ui.js';
 import { moveOperator, store } from './store.js';
 import { editOperator } from './registry.js';
+import { editAbsence } from './absences.js';
+import { editOperatorSkills } from './skills.js';
 
 /** Campos para escolher a linha; `selected` é o id atual ou null. */
 export function linePicker(selected) {
@@ -19,6 +21,7 @@ export async function openProfile(id) {
   const { today } = store;
   const periods = store.counted(history.periods);
   const production = history.production.filter((entry) => entry.date >= (store.count_from ?? ''));
+  const known = store.activeLines.filter((line) => store.skills.some((s) => s.operator_id === id && s.line_id === line.id));
   const days = new Map();
   for (const period of periods) {
     const count = store.workedDays(id, period.start_date, period.end_date ?? today);
@@ -48,6 +51,11 @@ export async function openProfile(id) {
         await moveOperator(operator, pickedLine(data), { from: data.get('from'), to: data.get('to') });
         close();
       })) : null,
+    operator.active ? h('section', { class: 'box' }, h('h2', {}, 'Sabe operar'),
+      known.length ? h('div', { class: 'tags' }, known.map(tag)) : h('p', { class: 'muted' }, 'Nenhuma linha marcada.'),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: () => { close(); editOperatorSkills(operator); } }, 'Marcar linhas'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { close(); editAbsence({ operatorId: operator.id }); } }, 'Registrar falta'))) : null,
     h('section', { class: 'box' }, h('h2', {}, 'Dias em cada linha'),
       days.size ? h('ul', { class: 'history' }, [...days].sort((a, b) => b[1] - a[1]).map(([lineId, count]) =>
         h('li', {}, tag(store.line(lineId)), h('span', { class: 'num' }, plural(count)))))

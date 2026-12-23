@@ -4,13 +4,13 @@ import { moveOperator, refresh, store } from './store.js';
 import { openProfile } from './profile.js';
 
 function card(operator) {
-  const vacation = store.vacationOn(operator.id, store.today);
+  const away = store.awayOn(operator.id, store.today);
   const since = store.count_from > operator.since ? store.count_from : operator.since;
   let detail = operator.role;
-  if (vacation) detail = `de férias até ${shortDate(vacation.end_date)}`;
+  if (away) detail = away.kind === 'falta' && away.end_date === store.today ? 'falta hoje' : `${away.kind === 'vacation' ? 'de férias' : away.kind} até ${shortDate(away.end_date)}`;
   else if (operator.line_id !== null && operator.until) detail = `até ${shortDate(operator.until)}`;
   else if (operator.line_id !== null) detail = `${since > store.today ? 'conta de' : 'desde'} ${shortDate(since)}`;
-  return h('button', { class: `card ${vacation ? 'away' : ''}`, type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
+  return h('button', { class: `card ${away ? 'away' : ''}`, type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
     avatar(operator), h('span', {}, h('b', {}, operator.name), detail && h('small', {}, detail)));
 }
 
@@ -37,7 +37,7 @@ export function boardView() {
       },
     });
     return h('section', { class: `line ${line ? `c${line.color}` : 'none'}`, 'aria-label': line?.name ?? 'Sem linha' },
-      h('header', {}, h('h2', {}, line?.name ?? 'Sem linha'), h('span', { class: 'muted num' }, people.filter((o) => !store.vacationOn(o.id, store.today)).length)), cards);
+      h('header', {}, h('h2', {}, line?.name ?? 'Sem linha'), h('span', { class: 'muted num' }, people.filter((o) => !store.awayOn(o.id, store.today)).length)), cards);
   };
   const busy = store.activeLines.filter((line) => peopleOn(line).length);
   const empty = store.activeLines.filter((line) => !peopleOn(line).length);
@@ -54,7 +54,7 @@ export function boardView() {
     } }, label());
 
   const today = longDate(store.today);
-  const working = busy.flatMap(peopleOn).filter((o) => !store.vacationOn(o.id, store.today)).length;
+  const working = busy.flatMap(peopleOn).filter((o) => !store.awayOn(o.id, store.today)).length;
   const fact = (total, one, many) => h('div', { class: 'fact' }, h('b', { class: 'num' }, total), h('small', {}, total === 1 ? one : many));
 
   return [

@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { createAbsences } from '../src/absences.js';
 import { createAuth } from '../src/auth.js';
 import { openDatabase } from '../src/db.js';
 import { createRequests } from '../src/requests.js';
+import { summaryPdf } from '../src/pdf.js';
+import { createSkills } from '../src/skills.js';
+import { createSummary } from '../src/summary.js';
 import { createTeam } from '../src/team.js';
 import { createVacations } from '../src/vacations.js';
 import { parseItems } from '../public/js/items.js';
@@ -108,7 +112,7 @@ test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
   const login = (password) => fetch(`${base}/api/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
   });
-  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo', '/api/manager/photo', '/api/requests', '/api/requests.csv']) {
+  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo', '/api/manager/photo', '/api/requests', '/api/requests.csv', '/api/summary', '/api/summary.pdf']) {
     assert.equal((await fetch(base + path)).status, 401);
   }
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
@@ -183,4 +187,71 @@ test('início da contagem é guardado e pode ser retirado', () => {
   assert.deepEqual(periods(), [[1, '2026-12-23', null]]);
   team.setCountFrom({ count_from: null });
   assert.equal(team.state().count_from, null);
+});
+
+test('faltas e atestados: não se sobrepõem e não contam como dia trabalhado', () => {
+  const db = openDatabase(':memory:');
+  const people = createTeam(db, { now: () => '2026-12-10' });
+  people.seed([{ name: 'Linha A', operators: [{ name: 'Ana' }, { name: 'Bia' }] }]);
+  db.prepare("UPDATE assignments SET start_date = '2026-12-01'").run();
+  const absences = createAbsences(db);
+  const { id } = absences.create({ operator_id: 1, kind: 'falta', start_date: '2026-12-02' });
+  assert.throws(() => absences.create({ operator_id: 1, kind: 'atestado', start_date: '2026-12-01', end_date: '2026-12-03' }), /já tem falta/);
+  assert.throws(() => absences.create({ operator_id: 1, kind: 'outro', start_date: '2026-12-05' }), /falta ou atestado/);
+  absences.create({ operator_id: 1, kind: 'atestado', start_date: '2026-12-04', end_date: '2026-12-06' });
+  createVacations(db).create({ operator_id: 2, start_date: '2026-12-09', end_date: '2026-12-20' });
+  assert.throws(() => absences.create({ operator_id: 2, kind: 'falta', start_date: '2026-12-10' }), /de férias/);
+
+  const summary = createSummary(db, createRequests(db), { now: () => '2026-12-10' });
+  const [ana, bia] = summary('2026-12').people;
+  assert.deepEqual([ana.lines, ana.falta, ana.atestado], [[{ name: 'Linha A', days: 6 }], 1, 3]);
+  assert.deepEqual([bia.lines[0].days, bia.vacation], [8, 12]);
+  people.setCountFrom({ count_from: '2026-12-05' });
+  assert.equal(summary('2026-12').people[0].lines[0].days, 4);
+  absences.remove(id);
+  assert.equal(people.state().absences.length, 1);
+});
+
+test('recebimento: parcial, completo, cancelado e trava a alteração do pedido', () => {
+  const requests = createRequests(openDatabase(':memory:'), { now: () => day });
+  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 5, description: 'sal' }, { quantity: null, description: 'rótulos' }] };
+  const { id } = requests.create(base);
+  const receive = (items, extra) => requests.receive(id, { date: day, received_by: 'Rui', items, ...extra });
+  const status = () => requests.list()[0].status;
+  assert.equal(status(), 'pending');
+  assert.throws(() => receive([]), /pelo menos um item/);
+  assert.throws(() => receive([{ index: 2, quantity: 1 }]), /inválido/);
+  assert.throws(() => receive([{ index: 0, quantity: 1 }], { date: '2026-12-22' }), /antes do dia/);
+  receive([{ index: 0, quantity: 2 }]);
+  assert.equal(status(), 'partial');
+  assert.throws(() => requests.edit(id, { ...base, reason: 'x' }), /já tem entrega/);
+  const last = receive([{ index: 0, quantity: 3 }, { index: 1 }]);
+  assert.equal(status(), 'received');
+  assert.equal(requests.list({ status: 'open' }).length, 0);
+  assert.throws(() => requests.cancelReceipt(last.id, {}), /motivo/);
+  requests.cancelReceipt(last.id, { reason: 'lançado errado' });
+  assert.equal(status(), 'partial');
+  assert.equal(requests.list({ status: 'open' })[0].receipts.length, 2);
+  assert.ok(requests.csv({}).includes('"Recebido em parte"'));
+});
+
+test('treinamentos por linha e por pessoa', () => {
+  const db = openDatabase(':memory:');
+  const people = createTeam(db, { now: () => day });
+  people.seed([{ name: 'Linha A', operators: [{ name: 'Ana' }, { name: 'Bia' }] }, { name: 'Linha B' }]);
+  const skills = createSkills(db);
+  skills.setForLine(1, [1, 2]);
+  skills.setForOperator(1, [2]);
+  assert.deepEqual(people.state().skills.map((s) => [s.operator_id, s.line_id]).sort(), [[1, 2], [2, 1]]);
+  assert.throws(() => skills.setForLine(1, [99]), /inválida/);
+  assert.equal(people.state().skills.length, 2);
+});
+
+test('resumo em PDF sai mesmo com muitos pedidos', async () => {
+  const db = openDatabase(':memory:');
+  createTeam(db, { now: () => day }).seed([{ name: 'Linha Ç', operators: [{ name: 'Antônio' }] }]);
+  const requests = createRequests(db, { now: () => day });
+  for (let i = 0; i < 60; i += 1) requests.create({ date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] });
+  const pdf = await summaryPdf(createSummary(db, requests, { now: () => day })('2026-12'));
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
 });

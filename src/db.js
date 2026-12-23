@@ -89,6 +89,34 @@ export function openDatabase(path) {
       end_date TEXT
     );
 
+    -- Faltas e atestados: só o tipo e os dias, sem motivo de saúde.
+    CREATE TABLE IF NOT EXISTS absences (
+      id INTEGER PRIMARY KEY,
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      kind TEXT NOT NULL CHECK (kind IN ('falta', 'atestado')),
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL
+    );
+
+    -- Linhas que cada colaborador sabe operar.
+    CREATE TABLE IF NOT EXISTS skills (
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      line_id INTEGER NOT NULL REFERENCES lines(id),
+      PRIMARY KEY (operator_id, line_id)
+    );
+
+    -- Entregas do almoxarifado. Canceladas continuam registradas, com o motivo.
+    CREATE TABLE IF NOT EXISTS receipts (
+      id INTEGER PRIMARY KEY,
+      request_id INTEGER NOT NULL REFERENCES requests(id),
+      date TEXT NOT NULL,
+      received_by TEXT NOT NULL,
+      items TEXT NOT NULL, -- [{ index, quantity }], na ordem dos itens do pedido
+      created_at TEXT NOT NULL,
+      cancelled_at TEXT,
+      cancel_reason TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS production (
       operator_id INTEGER NOT NULL REFERENCES operators(id),
       line_id INTEGER NOT NULL REFERENCES lines(id),

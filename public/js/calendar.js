@@ -74,13 +74,14 @@ function chartView(data, range) {
     h('header', {}, h('h2', {}, `Dias de ${operator.name} em cada linha`),
       operator.active && h('button', { class: 'btn', type: 'button', onclick: () => openProfile(operator.id) }, 'Mover')),
     totals.length ? columns(totals) : h('p', { class: 'empty' }, store.count_from > store.today ? `A contagem começa em ${fullDate(store.count_from)}.` : 'Nenhum dia trabalhado em linha neste período.'),
-    totals.length ? h('p', { class: 'muted small' }, 'Dias corridos até hoje, com fim de semana e sem férias.') : null,
+    totals.length ? h('p', { class: 'muted small' }, 'Dias corridos até hoje, com fim de semana e sem férias, faltas e atestados.') : null,
     stretches.length ? h('div', { class: 'box' }, h('h2', {}, 'Por onde passou'), h('ol', { class: 'history' }, stretches.map(({ line, from, to }) =>
       h('li', {}, tag(line), h('span', { class: 'muted num' }, from === to ? shortDate(from) : `${shortDate(from)} a ${shortDate(to)}`,
         from > store.today ? ' (programado)' : ''))))) : null)];
 }
 
-const VACATION = { id: 'vacation', name: 'Férias', color: 0 };
+// Na escala, a ausência ocupa o lugar da linha.
+const AWAY = { vacation: { id: 'vacation', name: 'Férias', color: 0 }, falta: { id: 'falta', name: 'Falta', color: 0 }, atestado: { id: 'atestado', name: 'Atestado', color: 0 } };
 
 function scheduleView(data, range) {
   const days = [];
@@ -93,9 +94,9 @@ function scheduleView(data, range) {
   const dayClass = (day) => `${isWeekend(day) ? 'weekend' : ''} ${day === store.today ? 'today' : ''}`;
 
   const row = (operator) => {
-    const lines = days.map((day) => (store.vacationOn(operator.id, day) ? VACATION.id : lineOn(operator.id, day)));
+    const lines = days.map((day) => store.awayOn(operator.id, day)?.kind ?? lineOn(operator.id, day));
     return days.map((day, index) => {
-      const line = lines[index] === VACATION.id ? VACATION : lines[index] && store.line(lines[index]);
+      const line = AWAY[lines[index]] ?? (lines[index] && store.line(lines[index]));
       const starts = line && lines[index - 1] !== line.id;
       const ends = line && lines[index + 1] !== line.id;
       let length = 1;

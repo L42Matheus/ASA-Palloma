@@ -41,7 +41,7 @@ async function entryPanels() {
   const data = await api('GET', `/calendar?from=${entryDay}&to=${entryDay}`);
   const panels = store.lines.map((line) => {
     const recorded = new Map(data.production.filter((p) => !notStarted() && p.line_id === line.id).map((p) => [p.operator_id, p.quantity]));
-    const ids = new Set([...data.assignments.filter((a) => a.line_id === line.id && !store.vacationOn(a.operator_id, entryDay)).map((a) => a.operator_id), ...recorded.keys()]);
+    const ids = new Set([...data.assignments.filter((a) => a.line_id === line.id && !store.awayOn(a.operator_id, entryDay)).map((a) => a.operator_id), ...recorded.keys()]);
     const people = store.operators.filter((o) => ids.has(o.id));
     return people.length ? h('section', { class: `panel c${line.color}` },
       h('header', {}, h('h2', { class: 'tag' }, h('i', { class: 'dot' }), line.name), h('button', { class: 'link small', type: 'button', disabled: !line.active,
