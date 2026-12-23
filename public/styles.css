@@ -61,6 +61,9 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+.manager { display: flex; align-items: center; gap: 10px; margin-right: 12px; }
+.manager b { font-weight: 600; }
+
 /* Quadro */
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: stretch; }
 .line { display: flex; flex-direction: column; border-radius: 10px; background: var(--surface); border: 1px solid var(--rule); border-top: 5px solid var(--c); }

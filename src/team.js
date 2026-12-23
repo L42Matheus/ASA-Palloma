@@ -30,6 +30,13 @@ function date(value, label) {
   return value;
 }
 
+function jpeg(bytes) {
+  if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {
+    throw new InputError('A foto precisa ser JPEG.');
+  }
+  return bytes;
+}
+
 export function createTeam(db, { now = today } = {}) {
   const getLine = (id) => {
     const line = db.prepare('SELECT * FROM lines WHERE id = ?').get(Number(id) || 0);
@@ -102,6 +109,9 @@ export function createTeam(db, { now = today } = {}) {
         ORDER BY o.name COLLATE NOCASE`).all(day);
       return {
         today: day,
+        manager: db.prepare(`
+          SELECT name, role, CASE WHEN photo IS NULL THEN 0 ELSE photo_version END AS photo
+          FROM manager`).get() ?? null,
         lines: db.prepare('SELECT * FROM lines ORDER BY id').all(),
         operators: operators.map((o) => ({ ...o, until: o.until === OPEN_END ? null : o.until })),
       };
@@ -172,6 +182,28 @@ export function createTeam(db, { now = today } = {}) {
       return { id: operator.id };
     },
 
+    saveManager(input) {
+      db.prepare(`
+        INSERT INTO manager (id, name, role) VALUES (1, ?, ?)
+        ON CONFLICT DO UPDATE SET name = excluded.name, role = excluded.role`).run(
+        text(input.name, 'o nome', { required: true, max: 40 }), text(input.role, 'O cargo', { max: 60 }),
+      );
+      return { ok: true };
+    },
+
+    managerPhoto() {
+      const photo = db.prepare('SELECT photo FROM manager').get()?.photo;
+      if (!photo) throw new InputError('Sem foto.', 404);
+      return Buffer.from(photo);
+    },
+
+    setManagerPhoto(bytes) {
+      const { changes } = db.prepare('UPDATE manager SET photo = ?, photo_version = photo_version + 1')
+        .run(bytes && jpeg(bytes));
+      if (!changes) throw new InputError('Cadastre a gestão antes da foto.', 404);
+      return { ok: true };
+    },
+
     photo(id) {
       const { photo } = getOperator(id);
       if (!photo) throw new InputError('Operador sem foto.', 404);
@@ -180,11 +212,8 @@ export function createTeam(db, { now = today } = {}) {
 
     setPhoto(id, bytes) {
       const operator = getOperator(id);
-      if (bytes && !(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {
-        throw new InputError('A foto precisa ser JPEG.');
-      }
       db.prepare('UPDATE operators SET photo = ?, photo_version = photo_version + 1 WHERE id = ?')
-        .run(bytes, operator.id);
+        .run(bytes && jpeg(bytes), operator.id);
       return { id: operator.id };
     },
 

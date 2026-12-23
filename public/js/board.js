@@ -37,7 +37,10 @@ export function boardView() {
     h('div', { class: 'head' },
       h('div', {}, h('h1', {}, 'Quem está em cada linha'),
         h('p', { class: 'muted' }, `Hoje, ${longDate(store.today)}. ${matchMedia('(pointer: coarse)').matches ? 'Segure e arraste' : 'Arraste'} um cartão para mudar de linha ou toque nele para ver o histórico.`)),
-      h('button', { class: 'btn', type: 'button', onclick: () => editOperator() }, 'Novo operador')),
+      h('div', { class: 'actions' },
+        store.manager && h('div', { class: 'manager' }, avatar(store.manager),
+          h('div', {}, h('b', {}, store.manager.name), store.manager.role && h('p', { class: 'muted small' }, store.manager.role))),
+        h('button', { class: 'btn', type: 'button', onclick: () => editOperator() }, 'Novo operador'))),
     h('div', { class: 'board' }, store.activeLines.map(column), column(null)),
   ];
 }

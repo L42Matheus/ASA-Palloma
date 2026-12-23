@@ -46,6 +46,11 @@ async function readJson(request) {
   return parsed;
 }
 
+async function readPhoto(request) {
+  if (request.headers['content-type'] !== 'image/jpeg') throw new InputError('A foto precisa ser JPEG.', 415);
+  return readBody(request);
+}
+
 export function createApp({ team, auth }) {
   const routes = [
     ['GET', /^\/api\/state$/, () => team.state()],
@@ -55,11 +60,11 @@ export function createApp({ team, auth }) {
     ['PATCH', /^\/api\/operators\/(\d+)$/, async (r, [id]) => team.updateOperator(id, await readJson(r))],
     ['GET', /^\/api\/operators\/(\d+)\/history$/, (r, [id]) => team.history(id)],
     ['POST', /^\/api\/operators\/(\d+)\/move$/, async (r, [id]) => team.move(id, await readJson(r))],
-    ['PUT', /^\/api\/operators\/(\d+)\/photo$/, async (r, [id]) => {
-      if (r.headers['content-type'] !== 'image/jpeg') throw new InputError('A foto precisa ser JPEG.', 415);
-      return team.setPhoto(id, await readBody(r));
-    }],
+    ['PUT', /^\/api\/operators\/(\d+)\/photo$/, async (r, [id]) => team.setPhoto(id, await readPhoto(r))],
     ['DELETE', /^\/api\/operators\/(\d+)\/photo$/, (r, [id]) => team.setPhoto(id, null)],
+    ['PUT', /^\/api\/manager$/, async (r) => team.saveManager(await readJson(r))],
+    ['PUT', /^\/api\/manager\/photo$/, async (r) => team.setManagerPhoto(await readPhoto(r))],
+    ['DELETE', /^\/api\/manager\/photo$/, () => team.setManagerPhoto(null)],
     ['POST', /^\/api\/moves\/(\d+)\/undo$/, (r, [id]) => team.undo(id)],
     ['GET', /^\/api\/calendar$/, (r, _, query) => team.calendar(query.get('from'), query.get('to'))],
     ['PUT', /^\/api\/production$/, async (r) => team.saveProduction(await readJson(r))],
@@ -85,9 +90,9 @@ export function createApp({ team, auth }) {
       if (url.pathname === '/api/logout' && request.method === 'POST') {
         return send(200, { ok: true }, { 'Set-Cookie': auth.logoutCookie() });
       }
-      const photo = url.pathname.match(/^\/api\/operators\/(\d+)\/photo$/);
+      const photo = url.pathname.match(/^\/api\/(?:manager|operators\/(\d+))\/photo$/);
       if (photo && request.method === 'GET') {
-        const bytes = team.photo(photo[1]);
+        const bytes = photo[1] ? team.photo(photo[1]) : team.managerPhoto();
         response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
         return response.end(bytes);
       }

@@ -27,25 +27,56 @@ export function editLine(line) {
   ]);
 }
 
-export function editOperator(operator) {
+/** Foto com escolha, recorte e remoção. `save` envia a mudança para o caminho da API indicado. */
+function photoPicker(person) {
   let photo; // undefined: não mudou; null: remover; Blob: nova foto
+  let preview = avatar(person ?? { name: '+' }, 'lg');
+  const show = (next) => { preview.replaceWith(next); preview = next; };
+  const picker = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    const blob = picker.files[0] && await cropPhoto(picker.files[0]);
+    picker.value = '';
+    if (!blob) return;
+    photo = blob;
+    show(h('img', { class: 'avatar lg', alt: 'Nova foto', src: URL.createObjectURL(blob) }));
+  } });
+  return {
+    preview,
+    buttons: h('div', { class: 'actions' },
+      h('button', { class: 'link', type: 'button', onclick: () => picker.click() }, 'Escolher foto'), picker,
+      person?.photo ? h('button', { class: 'link', type: 'button', onclick: () => { photo = null; show(avatar({ ...person, photo: 0 }, 'lg')); } }, 'Remover foto') : null),
+    async save(path) {
+      if (photo) await attempt(() => api('PUT', path, photo));
+      if (photo === null) await attempt(() => api('DELETE', path));
+    },
+  };
+}
+
+export function editManager() {
+  const { manager } = store;
+  openDialog('Gestão da equipe', (close) => {
+    const photo = photoPicker(manager);
+    return [
+      h('header', {}, photo.preview, h('div', {}, h('h2', {}, 'Gestão da equipe'), photo.buttons), closeButton(close)),
+      form('Salvar', [
+        field('Nome', h('input', { name: 'name', required: true, maxlength: 40, value: manager?.name ?? '' })),
+        field('Cargo (opcional)', h('input', { name: 'role', maxlength: 60, value: manager?.role ?? '' })),
+      ], async (data) => {
+        await api('PUT', '/manager', { name: data.get('name'), role: data.get('role') });
+        close();
+        await photo.save('/manager/photo');
+        await refresh();
+      }),
+    ];
+  });
+}
+
+export function editOperator(operator) {
   openDialog(operator ? 'Editar operador' : 'Novo operador', (close) => {
-    let preview = operator ? avatar(operator, 'lg') : avatar({ name: '+' }, 'lg');
-    const show = (next) => { preview.replaceWith(next); preview = next; };
-    const picker = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
-      const blob = picker.files[0] && await cropPhoto(picker.files[0]);
-      picker.value = '';
-      if (!blob) return;
-      photo = blob;
-      show(h('img', { class: 'avatar lg', alt: 'Nova foto', src: URL.createObjectURL(blob) }));
-    } });
+    const photo = photoPicker(operator);
     const lineSelect = h('select', { name: 'line' }, h('option', { value: '' }, 'Sem linha'),
       store.activeLines.map((line) => h('option', { value: line.id }, line.name)));
     return [
-      h('header', {}, preview, h('div', {}, h('h2', {}, operator ? 'Editar operador' : 'Novo operador'),
-        h('div', { class: 'actions' },
-          h('button', { class: 'link', type: 'button', onclick: () => picker.click() }, 'Escolher foto'), picker,
-          operator?.photo ? h('button', { class: 'link', type: 'button', onclick: () => { photo = null; show(avatar({ ...operator, photo: 0 }, 'lg')); } }, 'Remover foto') : null)),
+      h('header', {}, photo.preview, h('div', {}, h('h2', {}, operator ? 'Editar operador' : 'Novo operador'), photo.buttons),
       closeButton(close)),
       form('Salvar', [
         field('Nome no cartão', h('input', { name: 'name', required: true, maxlength: 40, value: operator?.name ?? '' })),
@@ -58,8 +89,7 @@ export function editOperator(operator) {
         if (!operator) body.line_id = Number(data.get('line')) || null;
         const { id } = await api(operator ? 'PATCH' : 'POST', operator ? `/operators/${operator.id}` : '/operators', body);
         close();
-        if (photo) await attempt(() => api('PUT', `/operators/${id}/photo`, photo));
-        if (photo === null) await attempt(() => api('DELETE', `/operators/${id}/photo`));
+        await photo.save(`/operators/${id}/photo`);
         await refresh();
       }, operator?.active ? h('button', { class: 'btn danger', type: 'button', onclick: () => attempt(async () => {
         await api('PATCH', `/operators/${operator.id}`, { active: false });
@@ -87,7 +117,12 @@ export function registryView() {
       h('div', { class: 'grow' }, h('b', {}, line.name), h('p', { class: 'muted small' },
         line.active ? `Medida em ${line.unit}${line.daily_goal ? `, meta de ${formatNumber(line.daily_goal)} por operador/dia` : ', sem meta'}` : 'Desativada')),
       line.active ? edit(line.name, () => editLine(line)) : restore(`/lines/${line.id}`, line.name))))
-      : h('p', { class: 'empty' }, 'Cadastre a primeira linha para começar.')),
+      : h('p', { class: 'empty' }, 'Cadastre a primeira linha para começar.'),
+    h('div', { class: 'head section' }, h('h1', {}, 'Gestão da equipe')),
+    h('ul', { class: 'rows' }, h('li', {}, avatar(store.manager ?? { name: '+' }),
+      h('div', { class: 'grow' }, h('b', {}, store.manager?.name ?? 'Ninguém cadastrado'),
+        store.manager?.role && h('p', { class: 'muted small' }, store.manager.role)),
+      edit('a gestão da equipe', editManager)))),
     h('section', {}, h('div', { class: 'head' }, h('h1', {}, 'Operadores e auxiliares'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => editOperator() }, 'Novo operador')),
     store.operators.length ? h('ul', { class: 'rows' }, [...store.operators].sort(byActive).map((o) => h('li', {}, avatar(o),

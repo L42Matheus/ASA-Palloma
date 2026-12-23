@@ -68,6 +68,17 @@ test('produção grava, atualiza, apaga e recusa data futura', () => {
   assert.throws(() => team.saveProduction({ ...entry, date: '2026-12-24', quantity: 1 }), /futura/);
 });
 
+test('gestão da equipe: cadastro, edição e foto', () => {
+  assert.equal(team.state().manager, null);
+  assert.throws(() => team.setManagerPhoto(null), /antes da foto/);
+  team.saveManager({ name: 'Carla', role: 'Gestora' });
+  assert.throws(() => team.setManagerPhoto(Buffer.from('png')), /JPEG/);
+  team.setManagerPhoto(Buffer.from([0xff, 0xd8, 0xff, 0x00]));
+  team.saveManager({ name: 'Carla Dias', role: 'Gestora' });
+  assert.deepEqual({ ...team.state().manager }, { name: 'Carla Dias', role: 'Gestora', photo: 1 });
+  assert.equal(team.managerPhoto().length, 4);
+});
+
 test('nomes repetidos, datas inválidas e carga inicial repetida são recusados', () => {
   assert.throws(() => team.createLine({ name: 'linha a' }), /Já existe/);
   assert.throws(() => team.move(1, { line_id: 2, from: '2026-02-30' }), /inválida/);
@@ -83,7 +94,7 @@ test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
   const login = (password) => fetch(`${base}/api/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
   });
-  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo']) {
+  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo', '/api/manager/photo']) {
     assert.equal((await fetch(base + path)).status, 401);
   }
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);

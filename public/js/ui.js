@@ -58,9 +58,10 @@ export function openDialog(label, build) {
 export const closeButton = (close) =>
   h('button', { class: 'close', type: 'button', 'aria-label': 'Fechar', onclick: close }, '×');
 
+/** Foto ou iniciais. Quem não tem `id` é a gestão. */
 export function avatar(operator, size = '') {
   if (operator.photo) {
-    return h('img', { class: `avatar ${size}`, alt: '', draggable: 'false', src: `/api/operators/${operator.id}/photo?v=${operator.photo}` });
+    return h('img', { class: `avatar ${size}`, alt: '', draggable: 'false', src: `/api/${operator.id ? `operators/${operator.id}` : 'manager'}/photo?v=${operator.photo}` });
   }
   const words = operator.name.split(' ');
   const initials = words.length > 1 ? words[0][0] + words.at(-1)[0] : operator.name.slice(0, 2);

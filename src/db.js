@@ -31,6 +31,15 @@ export function openDatabase(path) {
       photo_version INTEGER NOT NULL DEFAULT 0
     );
 
+    -- Gestão da equipe: no máximo uma pessoa, que não ocupa linha.
+    CREATE TABLE IF NOT EXISTS manager (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT '',
+      photo BLOB,
+      photo_version INTEGER NOT NULL DEFAULT 0
+    );
+
     -- Períodos em cada linha. Nunca se sobrepõem para o mesmo operador.
     CREATE TABLE IF NOT EXISTS assignments (
       id INTEGER PRIMARY KEY,
