@@ -1,0 +1,79 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export function openDatabase(path) {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+    CREATE TABLE IF NOT EXISTS lines (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      unit TEXT NOT NULL DEFAULT 'un',
+      daily_goal REAL,
+      color INTEGER NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS operators (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      full_name TEXT NOT NULL DEFAULT '',
+      role TEXT NOT NULL DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1,
+      photo BLOB,
+      photo_version INTEGER NOT NULL DEFAULT 0
+    );
+
+    -- Períodos em cada linha. Nunca se sobrepõem para o mesmo operador.
+    CREATE TABLE IF NOT EXISTS assignments (
+      id INTEGER PRIMARY KEY,
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      line_id INTEGER NOT NULL REFERENCES lines(id),
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS assignments_operator ON assignments(operator_id, start_date);
+
+    -- Registro de cada movimentação; "before" permite desfazer a última.
+    CREATE TABLE IF NOT EXISTS moves (
+      id INTEGER PRIMARY KEY,
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      line_id INTEGER REFERENCES lines(id),
+      from_date TEXT NOT NULL,
+      to_date TEXT NOT NULL,
+      before TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS production (
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      line_id INTEGER NOT NULL REFERENCES lines(id),
+      date TEXT NOT NULL,
+      quantity REAL NOT NULL,
+      PRIMARY KEY (operator_id, line_id, date)
+    );
+    CREATE INDEX IF NOT EXISTS production_date ON production(date);
+  `);
+  db.prepare("INSERT OR IGNORE INTO settings VALUES ('session_secret', ?)")
+    .run(randomBytes(32).toString('hex'));
+  return db;
+}
+
+export function transaction(db, work) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}

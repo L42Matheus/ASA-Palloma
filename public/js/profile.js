@@ -1,0 +1,64 @@
+import { api, attempt, avatar, closeButton, daysBetween, field, form, formatNumber, fullDate, h, openDialog, tag } from './ui.js';
+import { moveOperator, store } from './store.js';
+import { editOperator } from './registry.js';
+
+/** Campos para escolher a linha; `selected` é o id atual ou null. */
+export function linePicker(selected) {
+  const option = (value, checked, content) => h('label', {},
+    h('input', { type: 'radio', name: 'line', value, checked }), content);
+  return h('fieldset', { class: 'chips', 'aria-label': 'Linha' },
+    store.activeLines.map((line) => option(line.id, line.id === selected, tag(line))),
+    option('', selected === null, 'Sem linha'));
+}
+export const pickedLine = (data) => (data.get('line') ? Number(data.get('line')) : null);
+
+export async function openProfile(id) {
+  const operator = store.operator(id);
+  const history = await attempt(() => api('GET', `/operators/${id}/history`));
+  if (!history) return;
+  const { today } = store;
+  const days = new Map();
+  for (const period of history.periods) {
+    if (period.start_date > today) continue;
+    const end = period.end_date && period.end_date < today ? period.end_date : today;
+    days.set(period.line_id, (days.get(period.line_id) || 0) + daysBetween(period.start_date, end));
+  }
+  const plural = (count) => `${count} ${count === 1 ? 'dia' : 'dias'}`;
+  const describe = (period) => {
+    if (period.start_date === period.end_date) return fullDate(period.start_date);
+    return period.end_date ? `${fullDate(period.start_date)} a ${fullDate(period.end_date)}`
+      : `desde ${fullDate(period.start_date)}`;
+  };
+
+  openDialog(operator.name, (close) => [
+    h('header', {}, avatar(operator, 'lg'),
+      h('div', {}, h('h1', {}, operator.name),
+        operator.full_name && h('p', {}, operator.full_name),
+        operator.role && h('p', { class: 'muted small' }, operator.role),
+        h('button', { class: 'link', type: 'button', onclick: () => { close(); editOperator(operator); } }, 'Editar perfil e foto')),
+      closeButton(close)),
+    operator.active ? h('section', { class: 'box' }, h('h2', {}, 'Mover para'),
+      form('Mover', [
+        linePicker(operator.line_id),
+        h('div', { class: 'pair' },
+          field('A partir de', h('input', { type: 'date', name: 'from', value: today, required: true })),
+          field('Até (opcional)', h('input', { type: 'date', name: 'to' }))),
+      ], async (data) => {
+        await moveOperator(operator, pickedLine(data), { from: data.get('from'), to: data.get('to') });
+        close();
+      })) : null,
+    h('section', { class: 'box' }, h('h2', {}, 'Dias em cada linha'),
+      days.size ? h('ul', { class: 'history' }, [...days].sort((a, b) => b[1] - a[1]).map(([lineId, count]) =>
+        h('li', {}, tag(store.line(lineId)), h('span', { class: 'num' }, plural(count)))))
+        : h('p', { class: 'muted' }, 'Ainda não passou por nenhuma linha.')),
+    history.periods.length ? h('section', { class: 'box' }, h('h2', {}, 'Histórico'),
+      h('ul', { class: 'history' }, history.periods.map((period) => h('li', {}, tag(store.line(period.line_id)),
+        h('span', { class: 'num muted' }, describe(period), period.start_date > today ? ' (programado)' : ''))))) : null,
+    history.production.length ? h('section', { class: 'box' }, h('h2', {}, 'Produção lançada'),
+      h('ul', { class: 'history' }, history.production.map((entry) => {
+        const line = store.line(entry.line_id);
+        return h('li', {}, h('span', {}, fullDate(entry.date), ' ', h('span', { class: 'muted' }, line.name)),
+          h('b', { class: 'num' }, `${formatNumber(entry.quantity)} ${line.unit}`));
+      }))) : null,
+  ]);
+}
