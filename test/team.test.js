@@ -106,3 +106,9 @@ test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
   for (let i = 0; i < 10; i += 1) assert.equal((await login('errada')).status, 401);
   assert.equal((await login('certa')).status, 429);
 });
+
+test('tentativas de vários endereços também são bloqueadas', () => {
+  const auth = createAuth({ password: 'certa', secret: 's', secure: false });
+  for (let i = 0; i < 40; i += 1) assert.equal(auth.attempt(`cliente-${i}`, 'errada'), 'wrong');
+  assert.equal(auth.attempt('outro', 'certa'), 'blocked');
+});

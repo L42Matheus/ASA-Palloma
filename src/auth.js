@@ -3,6 +3,8 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 const COOKIE = 'asa_session';
 const SESSION_DAYS = 30;
 const MAX_FAILURES = 10;
+// Limite somando todos os endereços: protege senhas curtas de tentativas distribuídas.
+const MAX_TOTAL_FAILURES = 40;
 const WINDOW_MS = 15 * 60 * 1000;
 
 const sha256 = (value) => createHash('sha256').update(value).digest();
@@ -27,7 +29,8 @@ export function createAuth({ password, secret, secure }) {
       const now = Date.now();
       for (const [id, entry] of failures) if (entry.resetAt < now) failures.delete(id);
       const entry = failures.get(client) || { count: 0, resetAt: now + WINDOW_MS };
-      if (entry.count >= MAX_FAILURES) return 'blocked';
+      const total = [...failures.values()].reduce((sum, { count }) => sum + count, 0);
+      if (entry.count >= MAX_FAILURES || total >= MAX_TOTAL_FAILURES) return 'blocked';
       if (typeof candidate === 'string' && safeEqual(candidate, password)) {
         failures.delete(client);
         return 'ok';
