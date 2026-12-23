@@ -1,4 +1,4 @@
-import { api, attempt, closeButton, field, form, formatNumber, fullDate, h, longDate, openDialog, parseNumber, toast } from './ui.js';
+import { api, attempt, closeButton, field, form, formatNumber, fullDate, h, icon, longDate, openDialog, parseNumber, toast } from './ui.js';
 import { parseItems } from './items.js';
 import { store } from './store.js';
 
@@ -13,7 +13,10 @@ const itemList = (items) => h('ul', { class: 'items' }, items.map((item) => h('l
   h('b', { class: 'num' }, item.quantity === null ? '' : formatNumber(item.quantity)), h('span', {}, item.description))));
 
 /** Janela de pedido. `request` edita um existente; `items` começa um novo já preenchido. */
-function editRequest({ request, items = [] } = {}) {
+const nameOf = (request) => request.title || `Pedido ${request.id}`;
+const titleInput = (value = '') => h('input', { name: 'title', required: true, maxlength: 30, placeholder: 'Material do colorífico', value });
+
+function editRequest({ request, items = [], name = '' } = {}) {
   const title = request ? `Alterar pedido ${request.id}` : 'Novo pedido';
   const area = h('textarea', { name: 'items', rows: 7, required: true, placeholder: '1 tambor de extrato\n5 cx de saco interno',
     value: asText(request?.items ?? items) });
@@ -27,6 +30,7 @@ function editRequest({ request, items = [] } = {}) {
   openDialog(title, (close) => [
     h('header', {}, h('div', {}, h('h2', {}, title)), closeButton(close)),
     form('Salvar pedido', [
+      field('Título do pedido (curto, até 30 letras)', titleInput(request?.title ?? name)),
       h('div', { class: 'pair' },
         field('Dia do pedido', h('input', { type: 'date', name: 'date', required: true, max: store.today, value: request?.date ?? store.today })),
         field('Pedido por', h('input', { name: 'by', required: true, maxlength: 60, value: request?.requested_by ?? store.manager?.name ?? '' }))),
@@ -34,7 +38,7 @@ function editRequest({ request, items = [] } = {}) {
       request ? field('Motivo da alteração', h('input', { name: 'reason', required: true, maxlength: 200 })) : null,
     ], async (data) => {
       await api(request ? 'PATCH' : 'POST', request ? `/requests/${request.id}` : '/requests', {
-        date: data.get('date'), requested_by: data.get('by'), items: parseItems(data.get('items')), reason: data.get('reason'),
+        title: data.get('title'), date: data.get('date'), requested_by: data.get('by'), items: parseItems(data.get('items')), reason: data.get('reason'),
       });
       close();
       await store.rerender();
@@ -52,6 +56,17 @@ function cancelRequest(request) {
       close();
       await store.rerender();
       toast('Pedido cancelado.');
+    }),
+  ]);
+}
+
+function nameRequest(request) {
+  openDialog('Dar título', (close) => [
+    h('header', {}, h('div', {}, h('h2', {}, `Título do pedido ${request.id}`)), closeButton(close)),
+    form('Salvar', [field('Título do pedido (curto, até 30 letras)', titleInput())], async (data) => {
+      await api('PUT', `/requests/${request.id}/title`, { title: data.get('title') });
+      close();
+      await store.rerender();
     }),
   ]);
 }
@@ -128,13 +143,25 @@ async function restoreRequest(request) {
   toast('Pedido restaurado.');
 }
 
+// Pedidos que a pessoa abriu ou minimizou nesta visita. Sem escolha, só os que ainda têm algo a receber ficam abertos.
+const opened = new Map();
+
 function requestCard(request) {
   const received = request.receipts.some((r) => !r.cancelled_at);
   const action = (label, onclick) => h('button', { class: 'link', type: 'button', onclick }, label);
-  return h('article', { class: `panel request ${request.cancelled_at ? 'cancelled' : ''}` },
-    h('header', {}, h('div', {}, h('h2', {}, longDate(request.date)),
-      h('p', { class: 'muted small' }, `Pedido ${request.id}, por ${request.requested_by}. Registrado em ${when(request.created_at)}`)),
-    h('b', { class: `status ${request.deleted_at ? 'cancelled' : request.status}` }, request.deleted_at ? 'Excluído' : STATUS[request.status])),
+  const isOpen = () => opened.get(request.id) ?? (!request.deleted_at && ['pending', 'partial'].includes(request.status));
+  const arrow = h('button', { class: 'arrow', type: 'button' }, icon('M6 9l6 6 6-6'));
+  const show = () => {
+    card.classList.toggle('closed', !isOpen());
+    arrow.setAttribute('aria-expanded', String(isOpen()));
+    arrow.setAttribute('aria-label', `${isOpen() ? 'Minimizar' : 'Abrir'} pedido ${request.id}`);
+  };
+  const card = h('article', { class: `panel request ${request.cancelled_at ? 'cancelled' : ''}` },
+    h('header', { onclick: () => { opened.set(request.id, !isOpen()); show(); } }, h('div', {}, h('h2', {}, nameOf(request)),
+      h('p', { class: 'small day' }, longDate(request.date)),
+      h('p', { class: 'muted small' }, `${request.title ? `Pedido ${request.id}, ` : ''}${request.items.length} ${request.items.length === 1 ? 'item' : 'itens'}, por ${request.requested_by}.`),
+      h('p', { class: 'muted small when' }, `Registrado em ${when(request.created_at)}`)),
+    h('b', { class: `status ${request.deleted_at ? 'cancelled' : request.status}` }, request.deleted_at ? 'Excluído' : STATUS[request.status]), arrow),
     h('ul', { class: 'items' }, request.items.map((item) => h('li', {},
       h('b', { class: 'num' }, item.quantity === null ? '' : formatNumber(item.quantity)),
       h('span', {}, item.description, !received ? null : h('small', { class: item.done ? 'ok' : 'muted' },
@@ -143,13 +170,16 @@ function requestCard(request) {
     request.changes.length ? h('details', {}, h('summary', {}, `Alterações (${request.changes.length})`),
       request.changes.map((change) => h('div', { class: 'change' },
         h('p', { class: 'small' }, h('b', {}, change.kind === 'cancel' ? 'Cancelado' : 'Alterado'), ` em ${when(change.created_at)}. Motivo: ${change.reason}`),
-        change.kind === 'edit' ? [h('p', { class: 'muted small' }, `Antes: ${fullDate(change.before.date)}, por ${change.before.requested_by}`), itemList(change.before.items)] : null))) : null,
+        change.kind === 'edit' ? [h('p', { class: 'muted small' }, `Antes: ${change.before.title ? `${change.before.title}, ` : ''}${fullDate(change.before.date)}, por ${change.before.requested_by}`), itemList(change.before.items)] : null))) : null,
     request.deletions.length ? h('p', { class: 'muted small log' }, request.deletions.map(({ kind, at }) => `${kind === 'delete' ? 'Excluído' : 'Restaurado'} em ${when(at)}.`).join(' ')) : null,
     request.deleted_at ? h('div', { class: 'actions' }, action('Restaurar', () => attempt(() => restoreRequest(request)))) : null,
     !request.deleted_at && ['pending', 'partial'].includes(request.status) ? h('button', { class: 'btn primary wide receive', type: 'button', onclick: () => receiveRequest(request) }, 'Registrar entrega') : null,
-    request.deleted_at ? null : h('div', { class: 'actions' }, action('Repetir', () => editRequest({ items: request.items })),
+    request.deleted_at ? null : h('div', { class: 'actions' }, action('Repetir', () => editRequest({ items: request.items, name: request.title })),
+      request.title ? null : action('Dar título', () => nameRequest(request)),
       request.cancelled_at ? null : [received ? null : action('Alterar', () => editRequest({ request })), action('Cancelar', () => cancelRequest(request))],
       h('button', { class: 'link remove', type: 'button', onclick: () => deleteRequest(request) }, 'Excluir')));
+  show();
+  return card;
 }
 
 export async function requestsView() {
@@ -173,7 +203,7 @@ export async function requestsView() {
       h('div', {}, h('h1', {}, 'Pedidos ao almoxarifado'), h('p', { class: 'muted' }, 'Tudo o que foi pedido, com o dia. Os excluídos continuam guardados.')),
       h('button', { class: 'btn primary wide', type: 'button', onclick: () => editRequest() }, 'Novo pedido')),
     h('div', { class: 'search' },
-      field('Buscar item', filter('q', { type: 'search', placeholder: 'sal, extrato, saco' })),
+      field('Buscar título ou item', filter('q', { type: 'search', placeholder: 'sal, extrato, saco' })),
       field('Situação', situation),
       h('div', { class: 'pair' }, field('De', filter('from', { type: 'date' })), field('Até', filter('to', { type: 'date' })))),
     results,

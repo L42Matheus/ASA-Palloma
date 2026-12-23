@@ -78,6 +78,7 @@ export function createApp({ team, requests, vacations, absences, skills, summary
     ['PUT', /^\/api\/lines\/(\d+)\/skills$/, async (r, [id]) => skills.setForLine(id, (await readJson(r)).operator_ids)],
     ['PUT', /^\/api\/operators\/(\d+)\/skills$/, async (r, [id]) => skills.setForOperator(id, (await readJson(r)).line_ids)],
     ['DELETE', /^\/api\/requests\/(\d+)$/, (r, [id]) => requests.remove(id)],
+    ['PUT', /^\/api\/requests\/(\d+)\/title$/, async (r, [id]) => requests.name(id, await readJson(r))],
     ['POST', /^\/api\/requests\/(\d+)\/restore$/, (r, [id]) => requests.restore(id)],
     ['POST', /^\/api\/requests\/(\d+)\/receipts$/, async (r, [id]) => requests.receive(id, await readJson(r))],
     ['POST', /^\/api\/receipts\/(\d+)\/cancel$/, async (r, [id]) => requests.cancelReceipt(id, await readJson(r))],

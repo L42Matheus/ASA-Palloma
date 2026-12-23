@@ -38,6 +38,7 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
     if (!Array.isArray(input.items) || !input.items.length) throw new InputError('Escreva pelo menos um item.');
     if (input.items.length > MAX_ITEMS) throw new InputError(`Um pedido pode ter até ${MAX_ITEMS} itens.`);
     return {
+      title: text(input.title, 'o título do pedido', { required: true, max: 30 }),
       date: day,
       requested_by: text(input.requested_by, 'quem pediu', { required: true, max: 60 }),
       items: input.items.map((item) => ({
@@ -50,7 +51,7 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
   function record(row, kind, reason) {
     db.prepare('INSERT INTO request_changes (request_id, kind, reason, before, created_at) VALUES (?, ?, ?, ?, ?)').run(
       row.id, kind, reason,
-      JSON.stringify({ date: row.date, requested_by: row.requested_by, items: JSON.parse(row.items) }), clock(),
+      JSON.stringify({ title: row.title, date: row.date, requested_by: row.requested_by, items: JSON.parse(row.items) }), clock(),
     );
   }
 
@@ -91,25 +92,25 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
         changes: (changes.get(row.id) || []).map(({ kind, reason, before, created_at: at }) =>
           ({ kind, reason, created_at: at, before: JSON.parse(before) })),
       })).filter((row) => !status || status === 'deleted' || (status === 'open' ? ['pending', 'partial'].includes(row.status) : row.status === status)).filter((row) => row.items.some((item) => words.every((word) => plain(item.description).includes(word)))
-        || (words.length > 0 && words.every((word) => plain(row.requested_by).includes(word))));
+        || (words.length > 0 && [row.title, row.requested_by].some((value) => words.every((word) => plain(value).includes(word)))));
     },
 
     create(input) {
-      const { date: day, requested_by: by, items } = read(input);
-      const { lastInsertRowid } = db.prepare('INSERT INTO requests (date, requested_by, items, created_at) VALUES (?, ?, ?, ?)')
-        .run(day, by, JSON.stringify(items), clock());
+      const { title, date: day, requested_by: by, items } = read(input);
+      const { lastInsertRowid } = db.prepare('INSERT INTO requests (title, date, requested_by, items, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(title, day, by, JSON.stringify(items), clock());
       return { id: Number(lastInsertRowid) };
     },
 
     edit(id, input) {
       const row = find(id);
       if (activeReceipts(row.id).length) throw new InputError('Este pedido já tem entrega registrada. Cancele a entrega antes de alterar.', 409);
-      const { date: day, requested_by: by, items } = read(input);
+      const { title, date: day, requested_by: by, items } = read(input);
       const reason = text(input.reason, 'o motivo da alteração', { required: true, max: 200 });
       transaction(db, () => {
         record(row, 'edit', reason);
-        db.prepare('UPDATE requests SET date = ?, requested_by = ?, items = ? WHERE id = ?')
-          .run(day, by, JSON.stringify(items), row.id);
+        db.prepare('UPDATE requests SET title = ?, date = ?, requested_by = ?, items = ? WHERE id = ?')
+          .run(title, day, by, JSON.stringify(items), row.id);
       });
       return { id: row.id };
     },
@@ -122,6 +123,14 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
         db.prepare('UPDATE requests SET cancelled_at = ? WHERE id = ?').run(clock(), row.id);
       });
       return { id: row.id };
+    },
+
+    /** Dá título a um pedido antigo que ficou sem, mesmo já recebido ou cancelado. */
+    name(id, input) {
+      const title = text(input.title, 'o título do pedido', { required: true, max: 30 });
+      const { changes } = db.prepare("UPDATE requests SET title = ? WHERE id = ? AND title = ''").run(title, Number(id) || 0);
+      if (!changes) throw new InputError('Este pedido já tem título. Use Alterar.', 409);
+      return { ok: true };
     },
 
     remove: (id) => setDeleted(id, true),
@@ -163,14 +172,14 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
     csv(filters) {
       const stamp = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, dateStyle: 'short', timeStyle: 'short' });
       const day = (value) => value.split('-').reverse().join('/');
-      const lines = [['Pedido', 'Data', 'Pedido por', 'Quantidade', 'Item', 'Recebido', 'Entregas', 'Registrado em', 'Situação', 'Alterações']];
+      const lines = [['Pedido', 'Título', 'Data', 'Pedido por', 'Quantidade', 'Item', 'Recebido', 'Entregas', 'Registrado em', 'Situação', 'Alterações']];
       for (const row of requests.list(filters)) {
         const notes = row.changes.map((c) =>
           `${c.kind === 'cancel' ? 'Cancelado' : 'Alterado'} em ${stamp.format(new Date(c.created_at))}: ${c.reason}`).join(' | ');
         row.items.forEach((item, index) => {
           const arrivals = row.receipts.filter((r) => r.items.some((entry) => entry.index === index)).map((r) =>
             `${day(r.date)}, por ${r.received_by}${r.cancelled_at ? ` (cancelada: ${r.cancel_reason})` : ''}`).join(' | ');
-          lines.push([String(row.id), day(row.date), row.requested_by,
+          lines.push([String(row.id), row.title, day(row.date), row.requested_by,
             item.quantity === null ? '' : String(item.quantity).replace('.', ','), item.description,
             item.quantity === null ? (item.done ? 'Sim' : 'Não') : String(item.received).replace('.', ','), arrivals,
             stamp.format(new Date(row.created_at)), row.deleted_at ? 'Excluído' : STATUS[row.status], notes]);

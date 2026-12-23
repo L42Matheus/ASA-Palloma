@@ -209,7 +209,9 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 textarea { width: 100%; padding: 10px 12px; border: 1px solid #b7bfce; border-radius: 8px; font: inherit; color: inherit; resize: vertical; }
 .search { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 18px; }
 .requests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; margin-bottom: 18px; }
-.request h2::first-letter { text-transform: uppercase; }
+.request h2 { overflow-wrap: anywhere; }
+.request .day { font-weight: 500; }
+.request .day::first-letter { text-transform: uppercase; }
 .request .actions { gap: 4px 20px; margin-top: 10px; }
 .request .link { min-height: 44px; }
 .cancelled .items { color: var(--muted); text-decoration: line-through; }
@@ -221,6 +223,14 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid #b7bfce; border-ra
 details { margin-top: 10px; }
 summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .change { padding: 8px 0 8px 12px; border-left: 3px solid var(--orange); }
+
+.request > header { cursor: pointer; }
+.request > header > div { flex: 1; min-width: 0; }
+.arrow { flex: none; align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; margin: -9px -10px -9px -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--blue); }
+.arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.arrow[aria-expanded=true] svg { transform: rotate(180deg); }
+.request.closed > header { margin: 0; }
+.request.closed > :not(header), .request.closed .when { display: none; }
 
 .link.remove { color: var(--danger); }
 .btn.delete { border-color: var(--danger); background: var(--danger); color: #fff; }

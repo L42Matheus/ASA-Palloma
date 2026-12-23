@@ -126,6 +126,9 @@ export function openDatabase(path) {
     );
     CREATE INDEX IF NOT EXISTS production_date ON production(date);
   `);
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('requests') WHERE name = 'title'").get()) {
+    db.exec("ALTER TABLE requests ADD COLUMN title TEXT NOT NULL DEFAULT ''");
+  }
   // Pedido excluído sai das listas, mas continua no banco com o registro de cada exclusão e restauração.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('requests') WHERE name = 'deleted_at'").get()) {
     db.exec(`ALTER TABLE requests ADD COLUMN deleted_at TEXT;

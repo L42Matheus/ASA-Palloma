@@ -141,7 +141,7 @@ test('lista colada vira itens com quantidade', () => {
 
 test('pedidos: busca, alteração e cancelamento preservam o original', () => {
   const requests = createRequests(openDatabase(':memory:'), { now: () => day });
-  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'lote de sal' }, { quantity: 2, description: 'rótulos' }] };
+  const base = { date: day, title: 'Material', requested_by: 'Carla', items: [{ quantity: 1, description: 'lote de sal' }, { quantity: 2, description: 'rótulos' }] };
   const { id } = requests.create(base);
   assert.throws(() => requests.create({ ...base, items: [] }), /pelo menos um item/);
   assert.throws(() => requests.create({ ...base, date: '2026-12-24' }), /futura/);
@@ -161,8 +161,8 @@ test('pedidos: busca, alteração e cancelamento preservam o original', () => {
 
 test('a planilha não executa fórmulas e escapa aspas', () => {
   const requests = createRequests(openDatabase(':memory:'), { now: () => day });
-  requests.create({ date: day, requested_by: 'Carla', items: [{ quantity: 2.5, description: '=1+1 "x"' }] });
-  assert.ok(requests.csv({}).includes('"23/12/2026";"Carla";"2,5";"\'=1+1 ""x"""'));
+  requests.create({ date: day, title: 'Material', requested_by: 'Carla', items: [{ quantity: 2.5, description: '=1+1 "x"' }] });
+  assert.ok(requests.csv({}).includes('"Material";"23/12/2026";"Carla";"2,5";"\'=1+1 ""x"""'));
 });
 
 test('férias: mês sem dias, dias definidos e sobreposição da mesma pessoa', () => {
@@ -214,7 +214,7 @@ test('faltas e atestados: não se sobrepõem e não contam como dia trabalhado',
 
 test('recebimento: parcial, completo, cancelado e trava a alteração do pedido', () => {
   const requests = createRequests(openDatabase(':memory:'), { now: () => day });
-  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 5, description: 'sal' }, { quantity: null, description: 'rótulos' }] };
+  const base = { date: day, title: 'Material', requested_by: 'Carla', items: [{ quantity: 5, description: 'sal' }, { quantity: null, description: 'rótulos' }] };
   const { id } = requests.create(base);
   const receive = (items, extra) => requests.receive(id, { date: day, received_by: 'Rui', items, ...extra });
   const status = () => requests.list()[0].status;
@@ -251,14 +251,14 @@ test('resumo em PDF sai mesmo com muitos pedidos', async () => {
   const db = openDatabase(':memory:');
   createTeam(db, { now: () => day }).seed([{ name: 'Linha Ç', operators: [{ name: 'Antônio' }] }]);
   const requests = createRequests(db, { now: () => day });
-  for (let i = 0; i < 60; i += 1) requests.create({ date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] });
+  for (let i = 0; i < 60; i += 1) requests.create({ date: day, title: 'Material', requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] });
   const pdf = await summaryPdf(createSummary(db, requests, { now: () => day })('2026-12'));
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
 });
 
 test('pedido excluído sai das listas, fica guardado e pode ser restaurado', () => {
   const requests = createRequests(openDatabase(':memory:'), { now: () => day });
-  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] };
+  const base = { date: day, title: 'Material', requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] };
   const { id } = requests.create(base);
   requests.cancel(id, { reason: 'repetido' });
   requests.remove(id);
@@ -271,4 +271,19 @@ test('pedido excluído sai das listas, fica guardado e pode ser restaurado', () 
   const [saved] = requests.list();
   assert.equal(saved.status, 'cancelled');
   assert.deepEqual(saved.deletions.map((d) => d.kind), ['delete', 'restore']);
+});
+
+test('pedido precisa de título; os antigos podem ganhar um', () => {
+  const db = openDatabase(':memory:');
+  const requests = createRequests(db, { now: () => day });
+  const base = { title: 'Colorífico', date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] };
+  assert.throws(() => requests.create({ ...base, title: ' ' }), /título/);
+  assert.throws(() => requests.create({ ...base, title: 'x'.repeat(31) }), /até 30/);
+  const { id } = requests.create(base);
+  assert.equal(requests.list({ q: 'colorifico' }).length, 1);
+  assert.throws(() => requests.name(id, { title: 'Outro' }), /já tem título/);
+  db.prepare("UPDATE requests SET title = ''").run();
+  requests.cancel(id, { reason: 'x' });
+  requests.name(id, { title: 'Antigo' });
+  assert.equal(requests.list()[0].title, 'Antigo');
 });

@@ -78,8 +78,8 @@ export async function summaryPdf(data) {
 
   section('Pedidos ao almoxarifado', data.requests.length ? plural(data.requests.length, 'pedido no mês', 'pedidos no mês') : '');
   if (data.requests.length) {
-    table([['Pedido', 0.17], ['Itens', 0.45], ['Entregas', 0.22], ['Situação', 0.16]], data.requests.map((r) => [
-      `Nº ${r.id}\n${day(r.date)}\n${r.requested_by}`,
+    table([['Pedido', 0.24], ['Itens', 0.38], ['Entregas', 0.22], ['Situação', 0.16]], data.requests.map((r) => [
+      `${r.title ? `${r.title}\n` : ''}Nº ${r.id}\n${day(r.date)}\n${r.requested_by}`,
       r.items.map((i) => `${i.quantity === null ? '' : `${number(i.quantity)} `}${i.description}${
         i.quantity !== null && i.received && !i.done ? ` (chegou ${number(i.received)})` : ''}`).join('\n'),
       r.receipts.filter((e) => !e.cancelled_at).map((e) => `${day(e.date)}, ${e.received_by}`).join('\n') || '-',
