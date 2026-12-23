@@ -34,9 +34,10 @@ export function boardView() {
       h('header', {}, h('h2', {}, line?.name ?? 'Sem linha'), h('span', { class: 'muted num' }, people.length)), cards);
   };
   return [
-    h('div', { class: 'head' },
+    h('div', { class: 'head team-head' },
       h('div', {}, h('h1', {}, 'Quem está em cada linha'),
-        h('p', { class: 'muted' }, `Hoje, ${longDate(store.today)}. ${matchMedia('(pointer: coarse)').matches ? 'Segure e arraste' : 'Arraste'} um cartão para mudar de linha ou toque nele para ver o histórico.`)),
+        h('p', { class: 'muted' }, `Hoje, ${longDate(store.today)}.`),
+        h('p', { class: 'muted small' }, `${matchMedia('(pointer: coarse)').matches ? 'Segure e arraste' : 'Arraste'} para mudar de linha. Toque para ver o histórico.`)),
       h('div', { class: 'actions' },
         store.manager && h('div', { class: 'manager' }, avatar(store.manager),
           h('div', {}, h('b', {}, store.manager.name), store.manager.role && h('p', { class: 'muted small' }, store.manager.role))),
