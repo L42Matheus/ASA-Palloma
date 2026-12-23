@@ -40,6 +40,7 @@ button { cursor: pointer; }
 
 .field { display: grid; gap: 4px; font-weight: 500; }
 .field > span { font-size: .9rem; }
+.field input, .field select { min-width: 0; }
 .field input, .field select, .picker { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid #b7bfce; border-radius: 8px; background: var(--surface); }
 .error { color: var(--danger); font-weight: 500; }
 .error:empty { display: none; }
@@ -134,17 +135,17 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 /* Janelas */
 dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 14px; color: inherit; background: var(--surface); }
 dialog::backdrop { background: rgb(23 32 56 / .55); }
-.sheet { display: grid; gap: 18px; padding: 22px; }
+.sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px; }
 .sheet > header { display: flex; align-items: center; gap: 14px; }
 .sheet > header > div { flex: 1; min-width: 0; }
 .close { align-self: start; width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; border-radius: 8px; background: none; font-size: 1.6rem; line-height: 1; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.chips { min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .chips label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #b7bfce; border-radius: 8px; font-weight: 500; cursor: pointer; }
 .chips input { position: absolute; opacity: 0; }
 .chips label:has(:checked) { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
 .chips label:has(:focus-visible) { outline: 3px solid var(--corn); outline-offset: 2px; }
-.box { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .history { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .history li { display: flex; justify-content: space-between; gap: 12px; }
 .crop { position: relative; width: 260px; height: 260px; margin: auto; overflow: hidden; border-radius: 50%; background: #dfe4ee; touch-action: none; cursor: move; }
