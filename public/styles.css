@@ -224,8 +224,10 @@ details { margin-top: 10px; }
 summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .change { padding: 8px 0 8px 12px; border-left: 3px solid var(--orange); }
 
-.request { overflow: hidden; border-color: #f3d3a8; }
-.request > header { margin: -16px -16px 6px; padding: 14px 16px; background: #fdeedb; cursor: pointer; }
+.request { overflow: hidden; border-color: var(--orange); }
+.request > header { margin: -16px -16px 6px; padding: 14px 16px; background: var(--orange); cursor: pointer; }
+.request > header .muted, .request .arrow { color: var(--ink); }
+.request .arrow:focus-visible { outline-color: var(--blue); }
 .request > header > div { flex: 1; min-width: 0; }
 .arrow { flex: none; align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; margin: -9px -10px -9px -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--blue); }
 .arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -239,9 +241,9 @@ summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .log { margin-top: 10px; }
 
 /* Situação e entregas do pedido */
-.status { flex: none; align-self: flex-start; padding: 3px 10px; border-radius: 99px; background: #fbc98a; font-size: .85rem; font-weight: 600; }
-.status.received { background: #dcf3e9; color: #005c43; }
-.status.cancelled { background: #fff; color: var(--danger); text-decoration: none; }
+.status { flex: none; align-self: flex-start; padding: 3px 10px; border-radius: 99px; background: #fff; font-size: .85rem; font-weight: 600; }
+.status.received { color: #005c43; }
+.status.cancelled { color: var(--danger); text-decoration: none; }
 .items small { display: block; font-size: .85rem; }
 .ok { color: #00694d; }
 .change.arrived { border-left-color: #00806a; }
