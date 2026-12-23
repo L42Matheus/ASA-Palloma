@@ -1,4 +1,4 @@
-import { api, attempt, avatar, closeButton, field, form, formatNumber, h, openDialog, parseNumber, toast } from './ui.js';
+import { api, attempt, avatar, closeButton, field, form, formatNumber, fullDate, h, openDialog, parseNumber, toast } from './ui.js';
 import { refresh, store } from './store.js';
 import { cropPhoto } from './photo.js';
 
@@ -73,6 +73,18 @@ export function editManager() {
   });
 }
 
+function editCountFrom() {
+  openDialog('Início da contagem', (close) => [
+    h('header', {}, h('div', {}, h('h2', {}, 'Início da contagem'),
+      h('p', { class: 'muted' }, 'Os dias anteriores não são apagados, só deixam de contar. Deixe vazio para contar tudo.')), closeButton(close)),
+    form('Salvar', [field('Contar a partir de', h('input', { type: 'date', name: 'day', value: store.count_from ?? '' }))], async (data) => {
+      await api('PUT', '/count-from', { count_from: data.get('day') || null });
+      await refresh();
+      close();
+    }),
+  ]);
+}
+
 export function editOperator(operator) {
   openDialog(operator ? 'Editar operador' : 'Novo operador', (close) => {
     const photo = photoPicker(operator);
@@ -125,7 +137,12 @@ export function registryView() {
     h('ul', { class: 'rows' }, h('li', {}, avatar(store.manager ?? { name: '+' }),
       h('div', { class: 'grow' }, h('b', {}, store.manager?.name ?? 'Ninguém cadastrado'),
         store.manager?.role && h('p', { class: 'muted small' }, store.manager.role)),
-      edit('a gestão da equipe', editManager)))),
+      edit('a gestão da equipe', editManager))),
+    h('div', { class: 'head section' }, h('h1', {}, 'Início da contagem')),
+    h('ul', { class: 'rows' }, h('li', {}, h('div', { class: 'grow' },
+      h('b', {}, store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro'),
+      h('p', { class: 'muted small' }, 'O histórico e o gráfico contam a partir deste dia.')),
+    edit('o início da contagem', editCountFrom)))),
     h('section', {}, h('div', { class: 'head' }, h('h1', {}, 'Operadores e auxiliares'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => editOperator() }, 'Novo operador')),
     store.operators.length ? h('ul', { class: 'rows' }, [...store.operators].sort(byActive).map((o) => h('li', {}, avatar(o),

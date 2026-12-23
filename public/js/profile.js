@@ -1,4 +1,4 @@
-import { api, attempt, avatar, closeButton, daysBetween, field, form, formatNumber, fullDate, h, openDialog, tag } from './ui.js';
+import { api, attempt, avatar, closeButton, field, form, formatNumber, fullDate, h, openDialog, tag } from './ui.js';
 import { moveOperator, store } from './store.js';
 import { editOperator } from './registry.js';
 
@@ -17,11 +17,11 @@ export async function openProfile(id) {
   const history = await attempt(() => api('GET', `/operators/${id}/history`));
   if (!history) return;
   const { today } = store;
+  const periods = store.counted(history.periods);
   const days = new Map();
-  for (const period of history.periods) {
-    if (period.start_date > today) continue;
-    const end = period.end_date && period.end_date < today ? period.end_date : today;
-    days.set(period.line_id, (days.get(period.line_id) || 0) + daysBetween(period.start_date, end));
+  for (const period of periods) {
+    const count = store.workedDays(id, period.start_date, period.end_date ?? today);
+    if (count) days.set(period.line_id, (days.get(period.line_id) || 0) + count);
   }
   const plural = (count) => `${count} ${count === 1 ? 'dia' : 'dias'}`;
   const describe = (period) => {
@@ -50,9 +50,9 @@ export async function openProfile(id) {
     h('section', { class: 'box' }, h('h2', {}, 'Dias em cada linha'),
       days.size ? h('ul', { class: 'history' }, [...days].sort((a, b) => b[1] - a[1]).map(([lineId, count]) =>
         h('li', {}, tag(store.line(lineId)), h('span', { class: 'num' }, plural(count)))))
-        : h('p', { class: 'muted' }, 'Ainda não passou por nenhuma linha.')),
-    history.periods.length ? h('section', { class: 'box' }, h('h2', {}, 'Histórico'),
-      h('ul', { class: 'history' }, history.periods.map((period) => h('li', {}, tag(store.line(period.line_id)),
+        : h('p', { class: 'muted' }, store.count_from > today ? `A contagem começa em ${fullDate(store.count_from)}.` : 'Ainda não passou por nenhuma linha.')),
+    periods.length ? h('section', { class: 'box' }, h('h2', {}, 'Histórico'),
+      h('ul', { class: 'history' }, periods.map((period) => h('li', {}, tag(store.line(period.line_id)),
         h('span', { class: 'num muted' }, describe(period), period.start_date > today ? ' (programado)' : ''))))) : null,
     history.production.length ? h('section', { class: 'box' }, h('h2', {}, 'Produção lançada'),
       h('ul', { class: 'history' }, history.production.map((entry) => {

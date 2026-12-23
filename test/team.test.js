@@ -5,6 +5,7 @@ import { createAuth } from '../src/auth.js';
 import { openDatabase } from '../src/db.js';
 import { createRequests } from '../src/requests.js';
 import { createTeam } from '../src/team.js';
+import { createVacations } from '../src/vacations.js';
 import { parseItems } from '../public/js/items.js';
 
 let team;
@@ -158,4 +159,28 @@ test('a planilha não executa fórmulas e escapa aspas', () => {
   const requests = createRequests(openDatabase(':memory:'), { now: () => day });
   requests.create({ date: day, requested_by: 'Carla', items: [{ quantity: 2.5, description: '=1+1 "x"' }] });
   assert.ok(requests.csv({}).includes('"23/12/2026";"Carla";"2,5";"\'=1+1 ""x"""'));
+});
+
+test('férias: mês sem dias, dias definidos e sobreposição da mesma pessoa', () => {
+  const db = openDatabase(':memory:');
+  const people = createTeam(db, { now: () => day });
+  people.seed([{ name: 'Linha A', operators: [{ name: 'Ana' }, { name: 'Bia' }] }]);
+  const vacations = createVacations(db);
+  const { id } = vacations.create({ operator_id: 1, month: '2027-01' });
+  assert.throws(() => vacations.create({ operator_id: 1, start_date: '2027-01-20', end_date: '2027-02-05' }), /já tem férias/);
+  assert.throws(() => vacations.create({ operator_id: 2, month: '2027-13' }), /inválida/);
+  assert.throws(() => vacations.create({ operator_id: 2, month: '2027-03', start_date: '2027-03-01' }), /primeiro e o último/);
+  vacations.create({ operator_id: 2, month: '2027-01' });
+  vacations.update(id, { month: '2027-01', start_date: '2027-02-01', end_date: '2027-03-02' });
+  assert.equal(people.state().vacations.find((v) => v.id === id).month, '2027-02');
+  vacations.remove(id);
+  assert.equal(vacations.list().length, 1);
+});
+
+test('início da contagem é guardado e pode ser retirado', () => {
+  team.setCountFrom({ count_from: '2026-12-28' });
+  assert.equal(team.state().count_from, '2026-12-28');
+  assert.deepEqual(periods(), [[1, '2026-12-23', null]]);
+  team.setCountFrom({ count_from: null });
+  assert.equal(team.state().count_from, null);
 });

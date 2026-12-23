@@ -1,10 +1,26 @@
-import { api, attempt, shortDate, toast } from './ui.js';
+import { addDays, api, attempt, shortDate, toast } from './ui.js';
 
 export const store = {
-  today: '', manager: null, lines: [], operators: [], rerender: () => {},
+  today: '', count_from: null, manager: null, lines: [], operators: [], vacations: [], rerender: () => {},
   get activeLines() { return this.lines.filter((l) => l.active); },
   get activeOperators() { return this.operators.filter((o) => o.active); },
   line(id) { return this.lines.find((l) => l.id === id); },
+  /** Férias com dias definidos que incluem este dia. */
+  vacationOn(operatorId, day) {
+    return this.vacations.find((v) => v.operator_id === operatorId && v.start_date && v.start_date <= day && v.end_date >= day);
+  },
+  /** Períodos que valem para o histórico: a partir do início da contagem. */
+  counted(periods) {
+    const start = this.count_from ?? '';
+    return periods.filter((p) => !p.end_date || p.end_date >= start)
+      .map((p) => (p.start_date < start ? { ...p, start_date: start } : p));
+  },
+  /** Dias trabalhados de um período até hoje, sem contar férias. */
+  workedDays(operatorId, from, to) {
+    let count = 0;
+    for (let day = from; day <= to && day <= this.today; day = addDays(day, 1)) if (!this.vacationOn(operatorId, day)) count += 1;
+    return count;
+  },
   operator(id) { return this.operators.find((o) => o.id === id); },
 };
 

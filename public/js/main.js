@@ -57,6 +57,7 @@ function showLogin() {
   root.replaceChildren(h('div', { class: 'login' }, h('div', {},
     (() => {
       const login = form('Entrar', [
+        h('img', { class: 'logo', src: '/logo.png', alt: 'ASA' }),
         h('div', {}, h('h1', {}, 'Equipe por linha'), h('p', { class: 'muted' }, 'Entre com a senha da equipe.')),
         field('Senha', h('input', { type: 'password', name: 'password', required: true, autocomplete: 'current-password', autofocus: true })),
       ], async (data) => { await api('POST', '/login', { password: data.get('password') }); await start(); });

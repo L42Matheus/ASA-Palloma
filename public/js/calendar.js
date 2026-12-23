@@ -1,10 +1,12 @@
-import { addDays, api, avatar, closeButton, daysBetween, form, h, isWeekend, longDate, openDialog,
+import { addDays, api, avatar, closeButton, form, fullDate, h, isWeekend, longDate, openDialog,
   periodControls, periodRange, shortDate, tag, weekdayName } from './ui.js';
 import { moveOperator, store } from './store.js';
 import { linePicker, openProfile, pickedLine } from './profile.js';
+import { vacationsView } from './vacations.js';
 
 const period = { mode: 'week', anchor: '' };
-let view = 'chart'; // 'chart' (dias por linha) ou 'schedule' (escala por dia)
+let view = 'chart'; // 'chart' (dias por linha), 'schedule' (escala por dia) ou 'vacations' (férias do ano)
+let year = 0;
 let selectedId = 0;
 let lineFilter = '';
 
@@ -52,11 +54,11 @@ function chartView(data, range) {
     line: store.line(a.line_id),
     from: a.start_date < range.from ? range.from : a.start_date,
     to: a.end_date > range.to ? range.to : a.end_date,
-  })).sort((a, b) => a.from.localeCompare(b.from));
+  })).filter(({ from, to }) => from <= to).sort((a, b) => a.from.localeCompare(b.from));
   const days = new Map();
   for (const { line, from, to } of stretches) {
-    if (from > store.today) continue;
-    days.set(line, (days.get(line) || 0) + daysBetween(from, to < store.today ? to : store.today));
+    const count = store.workedDays(operator.id, from, to);
+    if (count) days.set(line, (days.get(line) || 0) + count);
   }
   const totals = [...days].map(([line, count]) => ({ line, days: count }));
 
@@ -71,12 +73,14 @@ function chartView(data, range) {
   return [strip, h('section', { class: 'panel' },
     h('header', {}, h('h2', {}, `Dias de ${operator.name} em cada linha`),
       operator.active && h('button', { class: 'btn', type: 'button', onclick: () => openProfile(operator.id) }, 'Mover')),
-    totals.length ? columns(totals) : h('p', { class: 'empty' }, 'Nenhum dia trabalhado em linha neste período.'),
-    totals.length ? h('p', { class: 'muted small' }, 'Dias corridos até hoje, contando fim de semana.') : null,
+    totals.length ? columns(totals) : h('p', { class: 'empty' }, store.count_from > store.today ? `A contagem começa em ${fullDate(store.count_from)}.` : 'Nenhum dia trabalhado em linha neste período.'),
+    totals.length ? h('p', { class: 'muted small' }, 'Dias corridos até hoje, com fim de semana e sem férias.') : null,
     stretches.length ? h('div', { class: 'box' }, h('h2', {}, 'Por onde passou'), h('ol', { class: 'history' }, stretches.map(({ line, from, to }) =>
       h('li', {}, tag(line), h('span', { class: 'muted num' }, from === to ? shortDate(from) : `${shortDate(from)} a ${shortDate(to)}`,
         from > store.today ? ' (programado)' : ''))))) : null)];
 }
+
+const VACATION = { id: 'vacation', name: 'Férias', color: 0 };
 
 function scheduleView(data, range) {
   const days = [];
@@ -89,9 +93,9 @@ function scheduleView(data, range) {
   const dayClass = (day) => `${isWeekend(day) ? 'weekend' : ''} ${day === store.today ? 'today' : ''}`;
 
   const row = (operator) => {
-    const lines = days.map((day) => lineOn(operator.id, day));
+    const lines = days.map((day) => (store.vacationOn(operator.id, day) ? VACATION.id : lineOn(operator.id, day)));
     return days.map((day, index) => {
-      const line = lines[index] && store.line(lines[index]);
+      const line = lines[index] === VACATION.id ? VACATION : lines[index] && store.line(lines[index]);
       const starts = line && lines[index - 1] !== line.id;
       const ends = line && lines[index + 1] !== line.id;
       let length = 1;
@@ -99,7 +103,7 @@ function scheduleView(data, range) {
       const title = `${operator.name}, ${longDate(day)}: ${line ? line.name : 'sem linha'}`;
       return h('td', { class: dayClass(day) }, h('button', {
         class: `slot ${line ? `on c${line.color}` : ''} ${starts ? 'starts' : ''} ${ends ? 'ends' : ''}`, type: 'button',
-        title, 'aria-label': title, disabled: !operator.active, onclick: () => editDay(operator, day, lines[index]),
+        title, 'aria-label': title, disabled: !operator.active || day < store.count_from, onclick: () => editDay(operator, day, lineOn(operator.id, day)),
       }), starts && h('span', { class: 'run', style: `width:${length * 100}%`, 'aria-hidden': 'true' }, h('span', {}, line.name)));
     });
   };
@@ -120,18 +124,30 @@ function scheduleView(data, range) {
   ];
 }
 
+function yearControls() {
+  const go = (next) => { year = next; store.rerender(); };
+  return h('div', { class: 'actions period' }, h('div', { class: 'seg step', role: 'group', 'aria-label': 'Ano' },
+    h('button', { type: 'button', 'aria-label': 'Ano anterior', onclick: () => go(year - 1) }, '‹'),
+    h('button', { type: 'button', onclick: () => go(Number(store.today.slice(0, 4))) }, 'Ano atual'),
+    h('button', { type: 'button', 'aria-label': 'Próximo ano', onclick: () => go(year + 1) }, '›')));
+}
+
 export async function calendarView() {
   period.anchor ||= store.today;
+  // Em dezembro, o que interessa já é o ano seguinte.
+  year ||= Number(store.today.slice(0, 4)) + (store.today.slice(5, 7) === '12' ? 1 : 0);
   const range = periodRange(period.mode, period.anchor);
-  const data = await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
-  const views = [['chart', 'Gráfico'], ['schedule', 'Escala por dia']];
+  const vacations = view === 'vacations';
+  const data = vacations ? null : await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
+  if (data) data.assignments = store.counted(data.assignments);
+  const views = [['chart', 'Gráfico'], ['schedule', 'Escala'], ['vacations', 'Férias']];
   return [
-    h('div', { class: 'head' }, h('h1', {}, range.label),
+    h('div', { class: 'head' }, h('h1', {}, vacations ? `Férias de ${year}` : range.label),
       h('div', { class: 'actions controls' },
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Visualização' }, views.map(([key, label]) => h('button', {
           type: 'button', 'aria-pressed': String(view === key), onclick: () => { view = key; store.rerender(); },
         }, label))),
-        periodControls(period, store.today, () => store.rerender()))),
-    view === 'chart' ? chartView(data, range) : scheduleView(data, range),
+        vacations ? yearControls() : periodControls(period, store.today, () => store.rerender()))),
+    { chart: () => chartView(data, range), schedule: () => scheduleView(data, range), vacations: () => vacationsView(year) }[view](),
   ];
 }

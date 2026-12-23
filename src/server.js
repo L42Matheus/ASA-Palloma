@@ -4,6 +4,7 @@ import { createAuth } from './auth.js';
 import { openDatabase } from './db.js';
 import { createRequests } from './requests.js';
 import { createTeam } from './team.js';
+import { createVacations } from './vacations.js';
 
 const password = process.env.APP_PASSWORD;
 if (!password) {
@@ -29,6 +30,7 @@ const secret = db.prepare("SELECT value FROM settings WHERE key = 'session_secre
 const app = createApp({
   team,
   requests: createRequests(db),
+  vacations: createVacations(db),
   auth: createAuth({ password, secret, secure: onRailway }),
   // Muda a cada publicação; as páginas abertas usam isso para se atualizar.
   version: process.env.RAILWAY_DEPLOYMENT_ID || 'dev',

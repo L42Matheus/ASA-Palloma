@@ -15,7 +15,7 @@ const VENDOR = {
 };
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
 };
 const MAX_BODY = 1024 * 1024;
 
@@ -51,7 +51,7 @@ async function readPhoto(request) {
   return readBody(request);
 }
 
-export function createApp({ team, requests, auth, version = 'dev' }) {
+export function createApp({ team, requests, vacations, auth, version = 'dev' }) {
   const routes = [
     ['GET', /^\/api\/state$/, () => team.state()],
     ['POST', /^\/api\/lines$/, async (r) => team.createLine(await readJson(r))],
@@ -67,6 +67,10 @@ export function createApp({ team, requests, auth, version = 'dev' }) {
     ['DELETE', /^\/api\/manager\/photo$/, () => team.setManagerPhoto(null)],
     ['POST', /^\/api\/moves\/(\d+)\/undo$/, (r, [id]) => team.undo(id)],
     ['GET', /^\/api\/calendar$/, (r, _, query) => team.calendar(query.get('from'), query.get('to'))],
+    ['PUT', /^\/api\/count-from$/, async (r) => team.setCountFrom(await readJson(r))],
+    ['POST', /^\/api\/vacations$/, async (r) => vacations.create(await readJson(r))],
+    ['PATCH', /^\/api\/vacations\/(\d+)$/, async (r, [id]) => vacations.update(id, await readJson(r))],
+    ['DELETE', /^\/api\/vacations\/(\d+)$/, (r, [id]) => vacations.remove(id)],
     ['GET', /^\/api\/requests$/, (r, _, query) => requests.list(Object.fromEntries(query))],
     ['POST', /^\/api\/requests$/, async (r) => requests.create(await readJson(r))],
     ['PATCH', /^\/api\/requests\/(\d+)$/, async (r, [id]) => requests.edit(id, await readJson(r))],

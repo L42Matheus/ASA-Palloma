@@ -97,7 +97,6 @@ export function addDays(date, amount) {
   parsed.setUTCDate(parsed.getUTCDate() + amount);
   return parsed.toISOString().slice(0, 10);
 }
-export const daysBetween = (from, to) => Math.round((utc(to) - utc(from)) / 86400000) + 1;
 
 export function periodRange(mode, anchor) {
   if (mode === 'week') {

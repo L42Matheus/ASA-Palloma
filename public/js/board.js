@@ -5,9 +5,13 @@ import { openProfile } from './profile.js';
 import { editOperator } from './registry.js';
 
 function card(operator) {
-  const detail = operator.line_id === null ? operator.role
-    : operator.until ? `até ${shortDate(operator.until)}` : `desde ${shortDate(operator.since)}`;
-  return h('button', { class: 'card', type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
+  const vacation = store.vacationOn(operator.id, store.today);
+  const since = store.count_from > operator.since ? store.count_from : operator.since;
+  let detail = operator.role;
+  if (vacation) detail = `de férias até ${shortDate(vacation.end_date)}`;
+  else if (operator.line_id !== null && operator.until) detail = `até ${shortDate(operator.until)}`;
+  else if (operator.line_id !== null) detail = `${since > store.today ? 'conta de' : 'desde'} ${shortDate(since)}`;
+  return h('button', { class: `card ${vacation ? 'away' : ''}`, type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
     avatar(operator), h('span', {}, h('b', {}, operator.name), detail && h('small', {}, detail)));
 }
 
@@ -34,7 +38,7 @@ export function boardView() {
       },
     });
     return h('section', { class: `line ${line ? `c${line.color}` : 'none'}`, 'aria-label': line?.name ?? 'Sem linha' },
-      h('header', {}, h('h2', {}, line?.name ?? 'Sem linha'), h('span', { class: 'muted num' }, people.length)), cards);
+      h('header', {}, h('h2', {}, line?.name ?? 'Sem linha'), h('span', { class: 'muted num' }, people.filter((o) => !store.vacationOn(o.id, store.today)).length)), cards);
   };
   const busy = store.activeLines.filter((line) => peopleOn(line).length);
   const empty = store.activeLines.filter((line) => !peopleOn(line).length);

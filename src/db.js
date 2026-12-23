@@ -80,6 +80,15 @@ export function openDatabase(path) {
       created_at TEXT NOT NULL
     );
 
+    -- Férias: o mês é obrigatório; os dias podem ser definidos depois.
+    CREATE TABLE IF NOT EXISTS vacations (
+      id INTEGER PRIMARY KEY,
+      operator_id INTEGER NOT NULL REFERENCES operators(id),
+      month TEXT NOT NULL,
+      start_date TEXT,
+      end_date TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS production (
       operator_id INTEGER NOT NULL REFERENCES operators(id),
       line_id INTEGER NOT NULL REFERENCES lines(id),

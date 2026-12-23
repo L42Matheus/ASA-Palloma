@@ -90,6 +90,8 @@ export function createTeam(db, { now = today } = {}) {
         ORDER BY o.name COLLATE NOCASE`).all(day);
       return {
         today: day,
+        count_from: db.prepare("SELECT value FROM settings WHERE key = 'count_from'").get()?.value ?? null,
+        vacations: db.prepare('SELECT * FROM vacations ORDER BY month, start_date, id').all(),
         manager: db.prepare(`
           SELECT name, role, CASE WHEN photo IS NULL THEN 0 ELSE photo_version END AS photo
           FROM manager`).get() ?? null,
@@ -156,6 +158,14 @@ export function createTeam(db, { now = today } = {}) {
         if (operator.active && !active) applyMove(operator.id, null, now(), OPEN_END);
       });
       return { id: operator.id };
+    },
+
+    /** Dia em que o histórico começa a valer. Nada é apagado: os dias anteriores só deixam de contar. */
+    setCountFrom(input) {
+      const day = input.count_from ? date(input.count_from, 'Data') : null;
+      if (day) db.prepare("INSERT INTO settings VALUES ('count_from', ?) ON CONFLICT DO UPDATE SET value = excluded.value").run(day);
+      else db.prepare("DELETE FROM settings WHERE key = 'count_from'").run();
+      return { ok: true };
     },
 
     saveManager(input) {
