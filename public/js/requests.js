@@ -1,4 +1,4 @@
-import { api, attempt, closeButton, field, form, formatNumber, fullDate, h, icon, longDate, openDialog, parseNumber, toast } from './ui.js';
+import { api, attempt, closeButton, downloadIcon, field, form, formatNumber, fullDate, h, icon, longDate, openDialog, parseNumber, toast } from './ui.js';
 import { parseItems } from './items.js';
 import { store } from './store.js';
 
@@ -207,6 +207,6 @@ export async function requestsView() {
       field('Situação', situation),
       h('div', { class: 'pair' }, field('De', filter('from', { type: 'date' })), field('Até', filter('to', { type: 'date' })))),
     results,
-    h('button', { class: 'btn', type: 'button', onclick: () => { window.location.href = `/api/requests.csv?${query()}`; } }, 'Baixar em planilha'),
+    h('button', { class: 'btn primary wide download', type: 'button', onclick: () => { window.location.href = `/api/requests.csv?${query()}`; } }, downloadIcon(), 'Baixar em planilha'),
   ];
 }

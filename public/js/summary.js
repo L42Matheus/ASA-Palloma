@@ -1,4 +1,4 @@
-import { addDays, api, formatNumber, fullDate, h, monthName } from './ui.js';
+import { addDays, api, downloadIcon, formatNumber, fullDate, h, monthName } from './ui.js';
 import { store } from './store.js';
 
 let month = '';
@@ -18,7 +18,7 @@ export async function summaryPage() {
         h('button', { type: 'button', 'aria-label': 'Mês anterior', onclick: () => go(addDays(`${month}-01`, -1).slice(0, 7)) }, '‹'),
         h('button', { type: 'button', onclick: () => go(current) }, 'Mês atual'),
         h('button', { type: 'button', 'aria-label': 'Próximo mês', disabled: month >= current, onclick: () => go(addDays(`${month}-01`, 32).slice(0, 7)) }, '›')))),
-    h('a', { class: 'btn primary wide download', href: `/api/summary.pdf?month=${month}`, download: `resumo-${month}.pdf` }, 'Baixar PDF'),
+    h('a', { class: 'btn primary wide download', href: `/api/summary.pdf?month=${month}`, download: `resumo-${month}.pdf` }, downloadIcon(), 'Baixar PDF'),
     data.count_from > data.last || data.count_from > store.today
       ? h('div', { class: 'warning notice' }, `Os dias, as faltas e a produção contam a partir de ${fullDate(data.count_from)}.`) : null,
     h('div', { class: 'panels' },

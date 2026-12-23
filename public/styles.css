@@ -260,7 +260,8 @@ summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .group h2 { margin-bottom: 10px; }
 .group h2::first-letter { text-transform: uppercase; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.download { display: inline-grid; place-items: center; margin-bottom: 16px; text-decoration: none; }
+.download { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; text-decoration: none; }
+.download svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .right { text-align: right; }
 
 .notice { margin: 0 0 16px; }

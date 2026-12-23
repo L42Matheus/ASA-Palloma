@@ -22,6 +22,9 @@ export function icon(path) {
   return svg;
 }
 
+/** Seta para baixo sobre uma linha, usada nos botões de baixar arquivo. */
+export const downloadIcon = () => icon('M12 4v11M7 10.5l5 5 5-5M5 20h14');
+
 let loadedVersion;
 let outdated = false;
 /** Há uma versão nova do app no servidor desde que esta página foi aberta? */
