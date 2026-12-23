@@ -80,7 +80,7 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .manager b { display: block; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .manager .avatar { width: 52px; height: 52px; border: 2px solid var(--corn); }
 .fact { padding-left: 16px; border-left: 1px solid rgb(255 255 255 / .28); }
-.fact b { font-size: 1.5rem; line-height: 1.1; }
+.fact b { color: var(--orange); font-size: 1.5rem; line-height: 1.1; }
 .hint { margin: 12px 0; }
 
 /* Quadro */
