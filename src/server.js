@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { createApp } from './app.js';
 import { createAuth } from './auth.js';
 import { openDatabase } from './db.js';
+import { createRequests } from './requests.js';
 import { createTeam } from './team.js';
 
 const password = process.env.APP_PASSWORD;
@@ -27,6 +28,7 @@ team.fillColors();
 const secret = db.prepare("SELECT value FROM settings WHERE key = 'session_secret'").get().value;
 const app = createApp({
   team,
+  requests: createRequests(db),
   auth: createAuth({ password, secret, secure: onRailway }),
   // Muda a cada publicação; as páginas abertas usam isso para se atualizar.
   version: process.env.RAILWAY_DEPLOYMENT_ID || 'dev',

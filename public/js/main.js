@@ -4,12 +4,14 @@ import { boardView } from './board.js';
 import { calendarView } from './calendar.js';
 import { productivityView } from './productivity.js';
 import { registryView } from './registry.js';
+import { requestsView } from './requests.js';
 
 // Nome, tela e desenho do ícone (caminho SVG de 24x24) usado no menu do celular.
 const VIEWS = {
   equipe: ['Equipe', boardView, 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v12h-4z'],
   calendario: ['Calendário', calendarView, 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8'],
   produtividade: ['Produtividade', productivityView, 'M4 20h16M7 20v-6M12 20V9M17 20V4'],
+  pedidos: ['Pedidos', requestsView, 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'],
   cadastros: ['Cadastros', registryView, 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'],
 };
 const root = document.getElementById('app');

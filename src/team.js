@@ -1,35 +1,9 @@
 import { transaction } from './db.js';
-import { addDays, isDate, OPEN_END, today } from './dates.js';
+import { addDays, OPEN_END, today } from './dates.js';
+import { amount, date, InputError, text } from './validate.js';
 
 // Cores definidas no CSS (.c1 a .c20). A cor 0 é cinza, para quando todas estiverem em uso.
 const LINE_COLORS = 20;
-
-export class InputError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function text(value, label, { max = 80, required = false } = {}) {
-  const clean = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (required && !clean) throw new InputError(`Preencha ${label}.`);
-  if (clean.length > max) throw new InputError(`${label} deve ter até ${max} caracteres.`);
-  return clean;
-}
-
-function amount(value, label) {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e9) {
-    throw new InputError(`${label} deve ser um número positivo.`);
-  }
-  return value;
-}
-
-function date(value, label) {
-  if (!isDate(value)) throw new InputError(`${label} inválida.`);
-  return value;
-}
 
 function jpeg(bytes) {
   if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {

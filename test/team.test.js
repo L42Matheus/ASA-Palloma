@@ -3,7 +3,9 @@ import { beforeEach, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { createAuth } from '../src/auth.js';
 import { openDatabase } from '../src/db.js';
+import { createRequests } from '../src/requests.js';
 import { createTeam } from '../src/team.js';
+import { parseItems } from '../public/js/items.js';
 
 let team;
 let day;
@@ -105,7 +107,7 @@ test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
   const login = (password) => fetch(`${base}/api/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
   });
-  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo', '/api/manager/photo']) {
+  for (const path of ['/api/state', '/api/operators/1/history', '/api/operators/1/photo', '/api/manager/photo', '/api/requests', '/api/requests.csv']) {
     assert.equal((await fetch(base + path)).status, 401);
   }
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
@@ -122,4 +124,38 @@ test('tentativas de vários endereços também são bloqueadas', () => {
   const auth = createAuth({ password: 'certa', secret: 's', secure: false });
   for (let i = 0; i < 40; i += 1) assert.equal(auth.attempt(`cliente-${i}`, 'errada'), 'wrong');
   assert.equal(auth.attempt('outro', 'certa'), 'blocked');
+});
+
+test('lista colada vira itens com quantidade', () => {
+  assert.deepEqual(parseItems('1 tambor de extrato\n\n • 2 filme de rótulo 500g\n1.250 sacos\n2,5 kg de sal\n3x fita\n500g de sal\nfita'), [
+    { quantity: 1, description: 'tambor de extrato' }, { quantity: 2, description: 'filme de rótulo 500g' },
+    { quantity: 1250, description: 'sacos' }, { quantity: 2.5, description: 'kg de sal' }, { quantity: 3, description: 'fita' },
+    { quantity: null, description: '500g de sal' }, { quantity: null, description: 'fita' },
+  ]);
+});
+
+test('pedidos: busca, alteração e cancelamento preservam o original', () => {
+  const requests = createRequests(openDatabase(':memory:'), { now: () => day });
+  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'lote de sal' }, { quantity: 2, description: 'rótulos' }] };
+  const { id } = requests.create(base);
+  assert.throws(() => requests.create({ ...base, items: [] }), /pelo menos um item/);
+  assert.throws(() => requests.create({ ...base, date: '2026-12-24' }), /futura/);
+  assert.equal(requests.list({ q: 'ROTULO' }).length, 1);
+  assert.equal(requests.list({ q: 'extrato' }).length, 0);
+  assert.equal(requests.list({ to: '2026-12-22' }).length, 0);
+
+  assert.throws(() => requests.edit(id, base), /motivo/);
+  requests.edit(id, { ...base, items: [{ quantity: 3, description: 'lote de sal' }], reason: 'quantidade errada' });
+  requests.cancel(id, { reason: 'pedido repetido' });
+  const [saved] = requests.list();
+  assert.equal(saved.items[0].quantity, 3);
+  assert.deepEqual(saved.changes.map((c) => [c.kind, c.reason]), [['edit', 'quantidade errada'], ['cancel', 'pedido repetido']]);
+  assert.deepEqual(saved.changes[0].before.items, base.items);
+  assert.throws(() => requests.edit(id, { ...base, reason: 'x' }), /já foi cancelado/);
+});
+
+test('a planilha não executa fórmulas e escapa aspas', () => {
+  const requests = createRequests(openDatabase(':memory:'), { now: () => day });
+  requests.create({ date: day, requested_by: 'Carla', items: [{ quantity: 2.5, description: '=1+1 "x"' }] });
+  assert.ok(requests.csv({}).includes('"23/12/2026";"Carla";"2,5";"\'=1+1 ""x"""'));
 });

@@ -61,6 +61,25 @@ export function openDatabase(path) {
       created_at TEXT NOT NULL
     );
 
+    -- Pedidos ao almoxarifado. Nunca são apagados: cada mudança guarda a versão anterior.
+    CREATE TABLE IF NOT EXISTS requests (
+      id INTEGER PRIMARY KEY,
+      date TEXT NOT NULL,
+      requested_by TEXT NOT NULL,
+      items TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      cancelled_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS requests_date ON requests(date);
+    CREATE TABLE IF NOT EXISTS request_changes (
+      id INTEGER PRIMARY KEY,
+      request_id INTEGER NOT NULL REFERENCES requests(id),
+      kind TEXT NOT NULL CHECK (kind IN ('edit', 'cancel')),
+      reason TEXT NOT NULL,
+      before TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS production (
       operator_id INTEGER NOT NULL REFERENCES operators(id),
       line_id INTEGER NOT NULL REFERENCES lines(id),

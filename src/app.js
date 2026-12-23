@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { InputError } from './team.js';
+import { InputError } from './validate.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
@@ -51,7 +51,7 @@ async function readPhoto(request) {
   return readBody(request);
 }
 
-export function createApp({ team, auth, version = 'dev' }) {
+export function createApp({ team, requests, auth, version = 'dev' }) {
   const routes = [
     ['GET', /^\/api\/state$/, () => team.state()],
     ['POST', /^\/api\/lines$/, async (r) => team.createLine(await readJson(r))],
@@ -67,6 +67,10 @@ export function createApp({ team, auth, version = 'dev' }) {
     ['DELETE', /^\/api\/manager\/photo$/, () => team.setManagerPhoto(null)],
     ['POST', /^\/api\/moves\/(\d+)\/undo$/, (r, [id]) => team.undo(id)],
     ['GET', /^\/api\/calendar$/, (r, _, query) => team.calendar(query.get('from'), query.get('to'))],
+    ['GET', /^\/api\/requests$/, (r, _, query) => requests.list(Object.fromEntries(query))],
+    ['POST', /^\/api\/requests$/, async (r) => requests.create(await readJson(r))],
+    ['PATCH', /^\/api\/requests\/(\d+)$/, async (r, [id]) => requests.edit(id, await readJson(r))],
+    ['POST', /^\/api\/requests\/(\d+)\/cancel$/, async (r, [id]) => requests.cancel(id, await readJson(r))],
     ['PUT', /^\/api\/production$/, async (r) => team.saveProduction(await readJson(r))],
   ];
 
@@ -95,6 +99,14 @@ export function createApp({ team, auth, version = 'dev' }) {
         const bytes = photo[1] ? team.photo(photo[1]) : team.managerPhoto();
         response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
         return response.end(bytes);
+      }
+      if (url.pathname === '/api/requests.csv' && request.method === 'GET') {
+        const csv = requests.csv(Object.fromEntries(url.searchParams));
+        response.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',
+          'Content-Disposition': 'attachment; filename="pedidos-almoxarifado.csv"',
+        });
+        return response.end(csv);
       }
       for (const [method, pattern, handler] of routes) {
         const match = request.method === method && url.pathname.match(pattern);

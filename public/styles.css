@@ -163,6 +163,23 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .goal { position: absolute; top: -4px; bottom: -4px; border-left: 1.5px dashed var(--muted); }
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed #b7bfce; border-radius: 10px; }
 
+/* Pedidos ao almoxarifado */
+textarea { width: 100%; padding: 10px 12px; border: 1px solid #b7bfce; border-radius: 8px; font: inherit; color: inherit; resize: vertical; }
+.search { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 18px; }
+.requests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; margin-bottom: 18px; }
+.request h2::first-letter { text-transform: uppercase; }
+.request .actions { gap: 4px 20px; margin-top: 10px; }
+.request .link { min-height: 44px; }
+.cancelled .items { color: var(--muted); text-decoration: line-through; }
+.items { margin: 0; padding: 0; list-style: none; }
+.items li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.items b { text-align: right; font-weight: 700; }
+.preview:empty { display: none; }
+.preview .items { margin-top: 6px; }
+details { margin-top: 10px; }
+summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
+.change { padding: 8px 0 8px 12px; border-left: 3px solid var(--orange); }
+
 /* Cadastros */
 .rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
 .rows li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-bottom: 1px solid var(--rule); }
@@ -206,8 +223,8 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
   .top-in { min-height: 48px; padding: 0 12px; justify-content: space-between; }
   .top .link { min-height: 44px; }
   /* Menu fixo embaixo, ao alcance do polegar e com todas as telas visíveis. */
-  .tabs { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--blue); box-shadow: 0 -4px 16px rgb(23 32 56 / .22); }
-  .tabs a { gap: 2px; align-content: center; min-height: 60px; padding: 0; color: #d4dcf4; font-size: clamp(.7rem, 3.4vw, .85rem); border-bottom: 0; }
+  .tabs { position: fixed; z-index: 6; inset: auto 0 0; display: flex; gap: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--blue); box-shadow: 0 -4px 16px rgb(23 32 56 / .22); }
+  .tabs a { flex: 1 1 auto; gap: 2px; align-content: center; justify-items: center; min-height: 60px; padding: 0 1px; color: #d4dcf4; font-size: clamp(.68rem, 3.3vw, .85rem); border-bottom: 0; }
   .tabs a[aria-current] { color: var(--corn); background: #162d70; border-top-color: var(--corn); }
   .tabs a:focus-visible { outline-offset: -4px; }
   .tabs svg { display: block; }
@@ -220,6 +237,7 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
   .card > span:last-child { min-width: 0; }
   .team-head > .actions { width: 100%; justify-content: space-between; }
   .manager { margin-right: 0; }
+  .wide { width: 100%; }
   .controls { display: grid; width: 100%; gap: 8px; }
   .period { flex-wrap: nowrap; width: 100%; gap: 8px; }
   .period .seg { flex: 1 1 0; }

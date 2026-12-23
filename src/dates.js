@@ -1,4 +1,4 @@
-const TIME_ZONE = process.env.APP_TZ || 'America/Fortaleza';
+export const TIME_ZONE = process.env.APP_TZ || 'America/Fortaleza';
 
 /** Data usada como "sem fim" para que comparações de texto funcionem. */
 export const OPEN_END = '9999-12-31';
