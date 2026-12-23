@@ -2,15 +2,18 @@ import { api, attempt, avatar, closeButton, field, form, formatNumber, h, openDi
 import { refresh, store } from './store.js';
 import { cropPhoto } from './photo.js';
 
+const UNITS = ['kg', 'cx', 'pct', 'fardo', 'un'];
+
 export function editLine(line) {
+  const unit = h('input', { name: 'unit', maxlength: 12, value: line?.unit ?? '', placeholder: 'un', autocapitalize: 'none' });
   openDialog(line ? 'Editar linha' : 'Nova linha', (close) => [
     h('header', {}, h('div', {}, h('h2', {}, line ? 'Editar linha' : 'Nova linha')), closeButton(close)),
     form('Salvar', [
       field('Nome da linha', h('input', { name: 'name', required: true, maxlength: 60, value: line?.name ?? '' })),
-      h('div', { class: 'pair' },
-        field('Unidade (kg, cx, pct)', h('input', { name: 'unit', maxlength: 12, value: line?.unit ?? '', placeholder: 'un' })),
-        field('Meta por operador/dia', h('input', { name: 'goal', inputmode: 'decimal', placeholder: 'opcional',
-          value: line?.daily_goal ? formatNumber(line.daily_goal) : '' }))),
+      h('div', {}, field('Unidade de medida', unit),
+        h('div', { class: 'units' }, UNITS.map((name) => h('button', { class: 'btn', type: 'button', onclick: () => { unit.value = name; } }, name)))),
+      field('Meta por operador, por dia', h('input', { name: 'goal', inputmode: 'decimal', placeholder: 'opcional',
+        value: line?.daily_goal ? formatNumber(line.daily_goal) : '' })),
     ], async (data) => {
       const goal = parseNumber(data.get('goal'));
       if (Number.isNaN(goal)) throw new Error('A meta deve ser um número, por exemplo 1250.');

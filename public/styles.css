@@ -56,6 +56,7 @@ button { cursor: pointer; }
 .tabs { display: flex; flex: 1; gap: 4px; }
 .tabs a { display: grid; place-items: center; min-height: 56px; padding: 0 14px; color: #d4dcf4; font-weight: 600; text-decoration: none; border-bottom: 4px solid transparent; border-top: 4px solid transparent; }
 .tabs a[aria-current] { color: #fff; border-bottom-color: var(--corn); }
+.tabs svg { display: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .top .link { color: #d4dcf4; }
 main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
@@ -135,6 +136,9 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 28px; align-items: start; }
 .two .head { margin-bottom: 12px; align-items: center; }
 
+.units { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.units .btn { padding: 0 14px; }
+
 /* Janelas */
 dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 14px; color: inherit; background: var(--surface); }
 dialog::backdrop { background: rgb(23 32 56 / .55); }
@@ -159,12 +163,15 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
 #toast .link { min-height: 40px; color: var(--corn); }
 
 @media (max-width: 720px) {
-  main { padding: 16px 12px 96px; }
-  .top-in { flex-wrap: wrap; gap: 0 12px; padding: 0 12px; justify-content: space-between; }
-  .brand { padding-top: 10px; }
-  .top .link { padding-top: 10px; }
-  .tabs { order: 3; flex: 1 0 100%; justify-content: space-between; gap: 0; }
-  .tabs a { min-height: 46px; padding: 0 clamp(2px, 1.5vw, 6px); font-size: clamp(.76rem, 4.1vw, .95rem); }
+  main { padding: 16px 12px calc(150px + env(safe-area-inset-bottom)); }
+  .top-in { min-height: 48px; padding: 0 12px; justify-content: space-between; }
+  .top .link { min-height: 44px; }
+  /* Menu fixo embaixo, ao alcance do polegar e com todas as telas visíveis. */
+  .tabs { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); }
+  .tabs a { gap: 2px; align-content: center; min-height: 60px; padding: 0; color: var(--muted); font-size: clamp(.7rem, 3.4vw, .85rem); border-bottom: 0; }
+  .tabs a[aria-current] { color: var(--blue); border-top-color: var(--corn); }
+  .tabs svg { display: block; }
+  #toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); min-height: 72px; }
   .cards:empty::after { grid-column: 1 / -1; padding-top: 12px; }

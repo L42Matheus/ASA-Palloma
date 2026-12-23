@@ -1,5 +1,6 @@
 import { api, avatar, formatNumber, h, longDate, parseNumber, periodControls, periodRange, toast } from './ui.js';
 import { store } from './store.js';
+import { editLine } from './registry.js';
 
 const period = { mode: 'week', anchor: '' };
 let entryDay = '';
@@ -40,7 +41,9 @@ async function entryPanels() {
     const ids = new Set([...data.assignments.filter((a) => a.line_id === line.id).map((a) => a.operator_id), ...recorded.keys()]);
     const people = store.operators.filter((o) => ids.has(o.id));
     return people.length ? h('section', { class: `panel c${line.color}` },
-      h('header', {}, h('h2', { class: 'tag' }, h('i', { class: 'dot' }), line.name), h('span', { class: 'muted small' }, line.unit)),
+      h('header', {}, h('h2', { class: 'tag' }, h('i', { class: 'dot' }), line.name), h('button', { class: 'link small', type: 'button', disabled: !line.active,
+        'aria-label': `Mudar unidade e meta de ${line.name}`, onclick: () => editLine(line) },
+      `${line.unit}, ${line.daily_goal ? `meta ${formatNumber(line.daily_goal)}` : 'sem meta'}`)),
       people.map((o) => entryRow(o, line, recorded.get(o.id)))) : null;
   }).filter(Boolean);
   return panels.length ? h('div', { class: 'panels' }, panels) : h('p', { class: 'empty' }, 'Ninguém alocado em uma linha neste dia.');
