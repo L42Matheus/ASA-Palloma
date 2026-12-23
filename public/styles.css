@@ -8,6 +8,7 @@
   --blue: #1d3a8f;
   --blue-soft: #e8edfa;
   --corn: #f9b233;
+  --orange: #f7941d;
   --ink: #172038;
   --muted: #5b6479;
   --rule: #dbe0ea;
@@ -95,10 +96,12 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .dragging .empty-lines.closed { display: grid; }
 
 /* Calendário */
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
-.seg button { min-height: 42px; padding: 0 16px; border: 0; background: none; font-weight: 600; }
-.seg button[aria-pressed=true] { background: var(--blue); color: #fff; }
-.seg button:focus-visible { outline-offset: -3px; }
+.seg { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.seg button { flex: 1; min-height: 40px; padding: 0 16px; border: 0; border-radius: 7px; background: none; font-weight: 600; white-space: nowrap; }
+.seg button:hover { background: #fdeedb; }
+.seg button[aria-pressed=true] { background: var(--orange); }
+.seg button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.step button:not(:nth-child(2)) { padding: 0 14px; font-size: 1.3rem; line-height: 1; color: var(--blue); }
 .picker { width: auto; }
 .tag { display: inline-flex; align-items: center; gap: 7px; }
 .dot { flex: none; width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
@@ -131,7 +134,7 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .people { display: flex; gap: 6px; margin-bottom: 14px; padding: 3px; overflow-x: auto; }
 .people button { flex: none; display: grid; justify-items: center; gap: 4px; min-width: 76px; padding: 8px 6px 6px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: .85rem; font-weight: 500; }
 .people button:hover { border-color: var(--rule); }
-.people button[aria-pressed=true] { background: var(--blue); color: #fff; font-weight: 600; }
+.people button[aria-pressed=true] { background: var(--orange); font-weight: 600; }
 .chart { max-width: 720px; margin: 22px 0 10px; }
 .plot { position: relative; height: 220px; margin-left: 26px; }
 .tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
@@ -217,6 +220,9 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
   .card > span:last-child { min-width: 0; }
   .team-head > .actions { width: 100%; justify-content: space-between; }
   .manager { margin-right: 0; }
+  .controls { display: grid; width: 100%; gap: 8px; }
+  .period { flex-wrap: nowrap; width: 100%; gap: 8px; }
+  .period .seg { flex: 1 1 0; }
   .cal th.who { min-width: 104px; padding: 4px 6px; font-size: .9rem; }
   .cal .avatar { display: none; }
   .week th.who { width: 104px; }
@@ -235,5 +241,10 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
   .pair input { padding: 0 6px; font-size: .95rem; }
   .actions { gap: 6px; }
   .btn, .seg button { padding: 0 11px; }
+  .step button:not(:nth-child(2)) { padding: 0 10px; }
+}
+@media (max-width: 310px) {
+  .seg button { padding: 0 6px; font-size: .9rem; }
+  .step button:not(:nth-child(2)) { padding: 0 6px; }
 }
 @media (prefers-reduced-motion: no-preference) { .btn, .card { transition: border-color .12s, background-color .12s; } }

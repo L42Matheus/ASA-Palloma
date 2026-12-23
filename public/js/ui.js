@@ -114,14 +114,15 @@ export function periodRange(mode, anchor) {
 export function periodControls(period, today, onchange) {
   const range = periodRange(period.mode, period.anchor);
   const go = (changes) => { Object.assign(period, changes); onchange(); };
-  return h('div', { class: 'actions' },
+  return h('div', { class: 'actions period' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Período' },
       [['week', 'Semana'], ['month', 'Mês']].map(([mode, label]) => h('button', {
         type: 'button', 'aria-pressed': String(period.mode === mode), onclick: () => go({ mode }),
       }, label))),
-    h('button', { class: 'btn', type: 'button', 'aria-label': 'Período anterior', onclick: () => go({ anchor: addDays(range.from, -1) }) }, '‹'),
-    h('button', { class: 'btn', type: 'button', onclick: () => go({ anchor: today }) }, 'Hoje'),
-    h('button', { class: 'btn', type: 'button', 'aria-label': 'Próximo período', onclick: () => go({ anchor: addDays(range.to, 1) }) }, '›'));
+    h('div', { class: 'seg step', role: 'group', 'aria-label': 'Navegar' },
+      h('button', { type: 'button', 'aria-label': 'Período anterior', onclick: () => go({ anchor: addDays(range.from, -1) }) }, '‹'),
+      h('button', { type: 'button', onclick: () => go({ anchor: today }) }, 'Hoje'),
+      h('button', { type: 'button', 'aria-label': 'Próximo período', onclick: () => go({ anchor: addDays(range.to, 1) }) }, '›')));
 }
 
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });

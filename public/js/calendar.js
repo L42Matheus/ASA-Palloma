@@ -127,7 +127,7 @@ export async function calendarView() {
   const views = [['chart', 'Gráfico'], ['schedule', 'Escala por dia']];
   return [
     h('div', { class: 'head' }, h('h1', {}, range.label),
-      h('div', { class: 'actions' },
+      h('div', { class: 'actions controls' },
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Visualização' }, views.map(([key, label]) => h('button', {
           type: 'button', 'aria-pressed': String(view === key), onclick: () => { view = key; store.rerender(); },
         }, label))),
