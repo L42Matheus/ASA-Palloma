@@ -78,7 +78,7 @@ async function drawResults() {
       })));
   }).filter(Boolean);
   results.replaceChildren(
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Resultado por operador'), h('p', { class: 'muted' }, range.label)),
+    h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Resultado por colaborador'), h('p', { class: 'muted' }, range.label)),
       periodControls(period, store.today, () => drawResults().catch((error) => toast(error.message)))),
     panels.length ? h('div', { class: 'panels' }, panels)
       : h('p', { class: 'empty' }, 'Nenhuma produção lançada neste período. Preencha as quantidades acima para ver o resultado.'));
@@ -91,7 +91,7 @@ export async function productivityView() {
   const [entries] = await Promise.all([entryPanels(), drawResults()]);
   return [
     h('div', { class: 'head' },
-      h('div', {}, h('h1', {}, 'Lançar produção'), h('p', { class: 'muted' }, `Quantidade de cada operador em ${longDate(entryDay)}. Salva sozinho ao sair do campo.`)),
+      h('div', {}, h('h1', {}, 'Lançar produção'), h('p', { class: 'muted' }, `Quantidade de cada colaborador em ${longDate(entryDay)}. Salva sozinho ao sair do campo.`)),
       h('input', { class: 'picker', type: 'date', 'aria-label': 'Dia do lançamento', value: entryDay, max: store.today,
         onchange: (event) => { if (event.target.value) { entryDay = event.target.value; store.rerender(); } } })),
     entries, results,

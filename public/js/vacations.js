@@ -17,7 +17,7 @@ function editVacation({ vacation, operatorId = null, month }) {
   openDialog(title, (close) => [
     h('header', {}, operator && avatar(operator), h('div', {}, h('h2', {}, title)), closeButton(close)),
     form('Salvar', [
-      vacation ? null : field('Operador', who),
+      vacation ? null : field('Colaborador', who),
       h('div', { class: 'pair' }, field('Mês', monthSelect),
         field('Ano', h('input', { type: 'number', name: 'year', required: true, min: 2020, max: 2100, value: initial.slice(0, 4) }))),
       h('div', { class: 'pair' },
@@ -55,7 +55,8 @@ function clashes(vacations) {
 export function vacationsView(year) {
   const active = store.vacations.filter((v) => store.operator(v.operator_id)?.active);
   const ofYear = active.filter((v) => v.month.startsWith(String(year)));
-  const warnings = clashes(active);
+  // Antes do início da contagem as linhas ainda são provisórias, então não há o que avisar.
+  const warnings = store.count_from > store.today ? [] : clashes(active);
   const missing = store.activeOperators.filter((o) => !ofYear.some((v) => v.operator_id === o.id));
   const thisMonth = store.today.slice(0, 7);
   const firstMonth = thisMonth.startsWith(String(year)) ? thisMonth : `${year}-01`;

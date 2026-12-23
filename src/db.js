@@ -40,7 +40,7 @@ export function openDatabase(path) {
       photo_version INTEGER NOT NULL DEFAULT 0
     );
 
-    -- Períodos em cada linha. Nunca se sobrepõem para o mesmo operador.
+    -- Períodos em cada linha. Nunca se sobrepõem para o mesmo colaborador.
     CREATE TABLE IF NOT EXISTS assignments (
       id INTEGER PRIMARY KEY,
       operator_id INTEGER NOT NULL REFERENCES operators(id),

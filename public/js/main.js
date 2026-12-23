@@ -1,4 +1,4 @@
-import { api, attempt, field, form, h, isOutdated, toast } from './ui.js';
+import { api, attempt, field, form, h, icon, isOutdated, toast } from './ui.js';
 import { refresh, store } from './store.js';
 import { boardView } from './board.js';
 import { calendarView } from './calendar.js';
@@ -15,15 +15,8 @@ const VIEWS = {
   cadastros: ['Cadastros', registryView, 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'],
 };
 const root = document.getElementById('app');
-const current = () => (VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'equipe');
-function icon(path) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
-  svg.firstChild.setAttribute('d', path);
-  return svg;
-}
+// O endereço é #tela ou #tela/área, por exemplo #cadastros/linhas.
+const route = () => { const [name, area] = location.hash.slice(1).split('/'); return VIEWS[name] ? [name, area] : ['equipe']; };
 let loggedIn = false;
 let drawing = 0;
 
@@ -31,13 +24,13 @@ async function render() {
   if (!loggedIn) return;
   drawing += 1;
   const turn = drawing;
-  const name = current();
-  const content = await VIEWS[name][1]();
+  const [name, area] = route();
+  const content = await VIEWS[name][1](area);
   if (turn !== drawing || !loggedIn) return; // outra tela foi pedida enquanto esta carregava
   const scroll = document.querySelector('.scroll')?.scrollLeft;
-  document.title = `${VIEWS[name][0]} | Equipe por linha`;
+  document.title = `${VIEWS[name][0]} | Gestão de equipe`;
   root.replaceChildren(
-    h('div', { class: 'top' }, h('div', { class: 'top-in' }, h('span', { class: 'brand' }, 'Equipe por linha'),
+    h('div', { class: 'top' }, h('div', { class: 'top-in' }, h('span', { class: 'brand' }, 'Gestão de equipe'),
       h('nav', { class: 'tabs', 'aria-label': 'Telas' }, Object.entries(VIEWS).map(([key, [label, , path]]) =>
         h('a', { href: `#${key}`, 'aria-current': key === name ? 'page' : null }, icon(path), label))),
       h('button', { class: 'link', type: 'button', onclick: () => attempt(async () => { await api('POST', '/logout'); showLogin(); }) }, 'Sair'))),
@@ -58,7 +51,7 @@ function showLogin() {
     (() => {
       const login = form('Entrar', [
         h('img', { class: 'logo', src: '/logo.png', alt: 'ASA' }),
-        h('div', {}, h('h1', {}, 'Equipe por linha'), h('p', { class: 'muted' }, 'Entre com a senha da equipe.')),
+        h('div', {}, h('h1', {}, 'Gestão de equipe'), h('p', { class: 'muted' }, 'Entre com a senha da equipe.')),
         field('Senha', h('input', { type: 'password', name: 'password', required: true, autocomplete: 'current-password', autofocus: true })),
       ], async (data) => { await api('POST', '/login', { password: data.get('password') }); await start(); });
       login.removeAttribute('style');

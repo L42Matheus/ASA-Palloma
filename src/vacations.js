@@ -13,7 +13,7 @@ export function createVacations(db) {
 
   function read(input, exceptId = 0) {
     const operator = db.prepare('SELECT id, name FROM operators WHERE id = ? AND active = 1').get(Number(input.operator_id) || 0);
-    if (!operator) throw new InputError('Escolha um operador.');
+    if (!operator) throw new InputError('Escolha um colaborador.');
     const start = input.start_date ? date(input.start_date, 'Data de início') : null;
     const end = input.end_date ? date(input.end_date, 'Data final') : null;
     if (Boolean(start) !== Boolean(end)) throw new InputError('Preencha o primeiro e o último dia, ou deixe os dois vazios.');

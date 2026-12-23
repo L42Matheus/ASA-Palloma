@@ -12,6 +12,16 @@ export function h(tag, props = {}, ...children) {
   return element;
 }
 
+/** Ícone de traço a partir de um caminho SVG de 24x24. */
+export function icon(path) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+  svg.firstChild.setAttribute('d', path);
+  return svg;
+}
+
 let loadedVersion;
 let outdated = false;
 /** Há uma versão nova do app no servidor desde que esta página foi aberta? */

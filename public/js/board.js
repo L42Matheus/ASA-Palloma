@@ -2,7 +2,6 @@ import Sortable from '/vendor/sortable.js';
 import { attempt, avatar, h, longDate, shortDate } from './ui.js';
 import { moveOperator, refresh, store } from './store.js';
 import { openProfile } from './profile.js';
-import { editOperator } from './registry.js';
 
 function card(operator) {
   const vacation = store.vacationOn(operator.id, store.today);
@@ -54,15 +53,18 @@ export function boardView() {
       toggle.textContent = label();
     } }, label());
 
+  const today = longDate(store.today);
+  const working = busy.flatMap(peopleOn).filter((o) => !store.vacationOn(o.id, store.today)).length;
+  const fact = (total, one, many) => h('div', { class: 'fact' }, h('b', { class: 'num' }, total), h('small', {}, total === 1 ? one : many));
+
   return [
-    h('div', { class: 'head team-head' },
-      h('div', {}, h('h1', {}, 'Quem está em cada linha'),
-        h('p', { class: 'muted' }, `Hoje, ${longDate(store.today)}.`),
-        h('p', { class: 'muted small' }, `${matchMedia('(pointer: coarse)').matches ? 'Segure e arraste' : 'Arraste'} para mudar de linha. Toque para ver o histórico.`)),
-      h('div', { class: 'actions' },
+    h('div', { class: 'hero' },
+      h('div', {}, h('p', { class: 'day' }, today[0].toUpperCase() + today.slice(1)), h('h1', {}, 'Quem está em cada linha')),
+      h('div', { class: 'facts' },
         store.manager && h('div', { class: 'manager' }, avatar(store.manager),
-          h('div', {}, h('b', {}, store.manager.name), store.manager.role && h('p', { class: 'muted small' }, store.manager.role))),
-        h('button', { class: 'btn', type: 'button', onclick: () => editOperator() }, 'Novo operador'))),
+          h('div', {}, h('b', {}, store.manager.name), store.manager.role && h('small', {}, store.manager.role))),
+        fact(working, 'pessoa', 'pessoas'), fact(busy.length, 'linha', 'linhas'))),
+    h('p', { class: 'muted small hint' }, `${matchMedia('(pointer: coarse)').matches ? 'Segure e arraste' : 'Arraste'} para mudar de linha. Toque para ver o histórico.`),
     h('div', { class: 'board' }, busy.map(column), column(null)),
     empty.length ? [toggle, emptyLines] : null,
   ];

@@ -31,7 +31,7 @@ test('mover no mesmo dia substitui, sem período vazio', () => {
   assert.deepEqual(periods(), [[2, '2026-12-23', null]]);
 });
 
-test('troca de um dia devolve o operador à linha original', () => {
+test('troca de um dia devolve o colaborador à linha original', () => {
   team.move(1, { line_id: 2, from: '2026-12-31', to: '2026-12-31' });
   assert.deepEqual(periods(), [
     [1, '2026-12-23', '2026-12-30'], [2, '2026-12-31', '2026-12-31'], [1, '2027-01-01', null],
@@ -50,12 +50,12 @@ test('desfazer restaura o estado, só para a última movimentação', () => {
   assert.deepEqual(periods(), [[1, '2026-12-23', null]]);
 });
 
-test('linha com operadores não pode ser desativada; vazia pode', () => {
-  assert.throws(() => team.updateLine(1, { active: false }), /Mova os operadores/);
+test('linha com colaboradores não pode ser desativada; vazia pode', () => {
+  assert.throws(() => team.updateLine(1, { active: false }), /Mova os colaboradores/);
   assert.equal(team.updateLine(2, { active: false }).active, 0);
 });
 
-test('desativar operador preserva o histórico', () => {
+test('desativar colaborador preserva o histórico', () => {
   day = '2026-12-30';
   team.updateOperator(1, { active: false });
   assert.deepEqual(periods(), [[1, '2026-12-23', '2026-12-29']]);

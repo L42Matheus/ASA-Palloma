@@ -1,6 +1,8 @@
-import { api, attempt, avatar, closeButton, field, form, formatNumber, fullDate, h, openDialog, parseNumber, toast } from './ui.js';
+import { api, attempt, avatar, closeButton, field, form, formatNumber, fullDate, h, icon, monthName, openDialog, parseNumber, toast } from './ui.js';
 import { refresh, store } from './store.js';
 import { cropPhoto } from './photo.js';
+import { vacationsPage } from './calendar.js';
+import { requestsView } from './requests.js';
 
 const UNITS = ['kg', 'cx', 'pct', 'fardo', 'un'];
 
@@ -12,7 +14,7 @@ export function editLine(line) {
       field('Nome da linha', h('input', { name: 'name', required: true, maxlength: 60, value: line?.name ?? '' })),
       h('div', {}, field('Unidade de medida', unit),
         h('div', { class: 'units' }, UNITS.map((name) => h('button', { class: 'btn', type: 'button', onclick: () => { unit.value = name; } }, name)))),
-      field('Meta por operador, por dia', h('input', { name: 'goal', inputmode: 'decimal', placeholder: 'opcional',
+      field('Meta por colaborador, por dia', h('input', { name: 'goal', inputmode: 'decimal', placeholder: 'opcional',
         value: line?.daily_goal ? formatNumber(line.daily_goal) : '' })),
     ], async (data) => {
       const goal = parseNumber(data.get('goal'));
@@ -86,12 +88,12 @@ function editCountFrom() {
 }
 
 export function editOperator(operator) {
-  openDialog(operator ? 'Editar operador' : 'Novo operador', (close) => {
+  openDialog(operator ? 'Editar colaborador' : 'Novo colaborador', (close) => {
     const photo = photoPicker(operator);
     const lineSelect = h('select', { name: 'line' }, h('option', { value: '' }, 'Sem linha'),
       store.activeLines.map((line) => h('option', { value: line.id }, line.name)));
     return [
-      h('header', {}, photo.preview, h('div', {}, h('h2', {}, operator ? 'Editar operador' : 'Novo operador'), photo.buttons),
+      h('header', {}, photo.preview, h('div', {}, h('h2', {}, operator ? 'Editar colaborador' : 'Novo colaborador'), photo.buttons),
       closeButton(close)),
       form('Salvar', [
         field('Nome no cartão', h('input', { name: 'name', required: true, maxlength: 40, value: operator?.name ?? '' })),
@@ -116,38 +118,65 @@ export function editOperator(operator) {
   });
 }
 
-export function registryView() {
-  const restore = (path, name) => h('button', { class: 'btn', type: 'button', onclick: () => attempt(async () => {
-    await api('PATCH', path, { active: true });
-    await refresh();
-    toast(`${name}: reativado.`);
-  }) }, 'Reativar');
-  const edit = (label, onclick) => h('button', { class: 'btn', type: 'button', 'aria-label': `Editar ${label}`, onclick }, 'Editar');
-  const byActive = (a, b) => b.active - a.active;
+const restore = (path, name) => h('button', { class: 'btn', type: 'button', onclick: () => attempt(async () => {
+  await api('PATCH', path, { active: true });
+  await refresh();
+  toast(`${name}: reativado.`);
+}) }, 'Reativar');
+const edit = (label, onclick) => h('button', { class: 'btn', type: 'button', 'aria-label': `Editar ${label}`, onclick }, 'Editar');
+const byActive = (a, b) => b.active - a.active;
 
-  return h('div', { class: 'two' },
-    h('section', {}, h('div', { class: 'head' }, h('h1', {}, 'Linhas de produção'),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => editLine() }, 'Nova linha')),
-    store.lines.length ? h('ul', { class: 'rows' }, [...store.lines].sort(byActive).map((line) => h('li', { class: `c${line.color}` }, h('i', { class: 'dot' }),
-      h('div', { class: 'grow' }, h('b', {}, line.name), h('p', { class: 'muted small' },
-        line.active ? `Medida em ${line.unit}${line.daily_goal ? `, meta de ${formatNumber(line.daily_goal)} por operador/dia` : ', sem meta'}` : 'Desativada')),
-      line.active ? edit(line.name, () => editLine(line)) : restore(`/lines/${line.id}`, line.name))))
-      : h('p', { class: 'empty' }, 'Cadastre a primeira linha para começar.'),
-    h('div', { class: 'head section' }, h('h1', {}, 'Gestão da equipe')),
-    h('ul', { class: 'rows' }, h('li', {}, avatar(store.manager ?? { name: '+' }),
-      h('div', { class: 'grow' }, h('b', {}, store.manager?.name ?? 'Ninguém cadastrado'),
-        store.manager?.role && h('p', { class: 'muted small' }, store.manager.role)),
-      edit('a gestão da equipe', editManager))),
-    h('div', { class: 'head section' }, h('h1', {}, 'Início da contagem')),
-    h('ul', { class: 'rows' }, h('li', {}, h('div', { class: 'grow' },
-      h('b', {}, store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro'),
-      h('p', { class: 'muted small' }, 'O histórico e o gráfico contam a partir deste dia.')),
-    edit('o início da contagem', editCountFrom)))),
-    h('section', {}, h('div', { class: 'head' }, h('h1', {}, 'Operadores e auxiliares'),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => editOperator() }, 'Novo operador')),
-    store.operators.length ? h('ul', { class: 'rows' }, [...store.operators].sort(byActive).map((o) => h('li', {}, avatar(o),
-      h('div', { class: 'grow' }, h('b', {}, o.full_name || o.name), h('p', { class: 'muted small' },
-        o.active ? [o.role, o.line_id ? store.line(o.line_id).name : 'Sem linha'].filter(Boolean).join(', ') : 'Desativado')),
-      o.active ? edit(o.name, () => editOperator(o)) : restore(`/operators/${o.id}`, o.name))))
-      : h('p', { class: 'empty' }, 'Nenhum operador cadastrado.')));
+function linesPage() {
+  return [h('div', { class: 'head' }, h('h1', {}, 'Linhas de produção'),
+    h('button', { class: 'btn primary wide', type: 'button', onclick: () => editLine() }, 'Nova linha')),
+  store.lines.length ? h('ul', { class: 'rows' }, [...store.lines].sort(byActive).map((line) => h('li', { class: `c${line.color}` }, h('i', { class: 'dot' }),
+    h('div', { class: 'grow' }, h('b', {}, line.name), h('p', { class: 'muted small' },
+      line.active ? `Medida em ${line.unit}${line.daily_goal ? `, meta de ${formatNumber(line.daily_goal)} por colaborador/dia` : ', sem meta'}` : 'Desativada')),
+    line.active ? edit(line.name, () => editLine(line)) : restore(`/lines/${line.id}`, line.name))))
+    : h('p', { class: 'empty' }, 'Cadastre a primeira linha para começar.')];
+}
+
+function operatorsPage() {
+  return [h('div', { class: 'head' }, h('h1', {}, 'Colaboradores'),
+    h('button', { class: 'btn primary wide', type: 'button', onclick: () => editOperator() }, 'Novo colaborador')),
+  store.operators.length ? h('ul', { class: 'rows' }, [...store.operators].sort(byActive).map((o) => h('li', {}, avatar(o),
+    h('div', { class: 'grow' }, h('b', {}, o.full_name || o.name), h('p', { class: 'muted small' },
+      o.active ? [o.role, o.line_id ? store.line(o.line_id).name : 'Sem linha'].filter(Boolean).join(', ') : 'Desativado')),
+    o.active ? edit(o.name, () => editOperator(o)) : restore(`/operators/${o.id}`, o.name))))
+    : h('p', { class: 'empty' }, 'Nenhum colaborador cadastrado.')];
+}
+
+const AREAS = { linhas: linesPage, colaboradores: operatorsPage, ferias: vacationsPage, pedidos: requestsView };
+const count = (total, one, many) => (total ? `${total} ${total === 1 ? one : many}` : `Nenhuma ${one} ainda`);
+
+/** Quem sai no mês de férias mais próximo. */
+function nextVacation() {
+  const coming = store.vacations.filter((v) => store.operator(v.operator_id)?.active
+    && (v.end_date ? v.end_date >= store.today : v.month >= store.today.slice(0, 7))).sort((a, b) => a.month.localeCompare(b.month));
+  if (!coming.length) return 'Nenhuma marcada';
+  const names = coming.filter((v) => v.month === coming[0].month).map((v) => store.operator(v.operator_id).name);
+  const month = monthName(`${coming[0].month}-01`).split(' ')[0];
+  return `${month[0].toUpperCase()}${month.slice(1)}: ${names.length > 2 ? `${names.length} pessoas` : names.join(' e ')}`;
+}
+
+async function hub() {
+  const last = (await api('GET', '/requests')).filter((r) => !r.cancelled_at).map((r) => r.date).sort().at(-1);
+  const tile = (tone, path, title, detail, open) => {
+    const content = [h('span', { class: `badge ${tone}` }, icon(path)), h('b', {}, title), h('small', {}, detail)];
+    return typeof open === 'string' ? h('a', { class: 'tile', href: `#cadastros/${open}` }, content)
+      : h('button', { class: 'tile', type: 'button', onclick: open }, content);
+  };
+  return [h('div', { class: 'head' }, h('h1', {}, 'Cadastros')), h('div', { class: 'tiles' },
+    tile('blue', 'M3 20V10l6 4v-4l6 4V5h5v15zM7 17h1M11.5 17h1M16 17h1', 'Linhas de produção', count(store.activeLines.length, 'linha', 'linhas'), 'linhas'),
+    tile('green', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20v-1.500a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 4.300a3.5 3.5 0 0 1 0 6.400M18 13.800a5 5 0 0 1 3.5 4.700V20', 'Colaboradores', count(store.activeOperators.length, 'pessoa', 'pessoas'), 'colaboradores'),
+    tile('amber', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4', 'Férias', nextVacation(), 'ferias'),
+    tile('purple', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', 'Pedidos ao almoxarifado', last ? `Último em ${fullDate(last)}` : 'Nenhum pedido ainda', 'pedidos'),
+    tile('pink', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21v-1.500a5.5 5.5 0 0 1 5.5-5.500h4a5.5 5.5 0 0 1 5.5 5.500V21', 'Gestora', store.manager?.name ?? 'Ninguém cadastrado', editManager),
+    tile('gray', 'M4 6h16v14H4zM4 10.500h16M8.5 3.500V8M15.5 3.500V8M9 15.500l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom))];
+}
+
+/** Cadastros abre em cartões; cada um leva à sua área. */
+export async function registryView(area) {
+  if (!Object.hasOwn(AREAS, area ?? '')) return hub();
+  return [h('a', { class: 'back', href: '#cadastros' }, icon('M15 5l-7 7 7 7'), 'Cadastros'), await AREAS[area]()].flat();
 }

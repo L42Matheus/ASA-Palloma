@@ -38,7 +38,7 @@ const app = createApp({
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   const { lines, operators } = team.state();
-  console.log(`No ar na porta ${port}: ${lines.length} linhas, ${operators.length} operadores, dados em ${dataDir}`);
+  console.log(`No ar na porta ${port}: ${lines.length} linhas, ${operators.length} colaboradores, dados em ${dataDir}`);
 });
 
 process.on('SIGTERM', () => {

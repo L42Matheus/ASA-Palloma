@@ -29,7 +29,7 @@ export async function refresh() {
   await store.rerender();
 }
 
-/** Move o operador e oferece desfazer. Datas vazias: de hoje em diante. */
+/** Move o colaborador e oferece desfazer. Datas vazias: de hoje em diante. */
 export async function moveOperator(operator, lineId, { from, to } = {}) {
   const { move_id: moveId } = await api('POST', `/operators/${operator.id}/move`, {
     line_id: lineId, from: from || null, to: to || null,

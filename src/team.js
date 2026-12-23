@@ -20,7 +20,7 @@ export function createTeam(db, { now = today } = {}) {
   };
   const getOperator = (id) => {
     const operator = db.prepare('SELECT * FROM operators WHERE id = ?').get(Number(id) || 0);
-    if (!operator) throw new InputError('Operador não encontrado.', 404);
+    if (!operator) throw new InputError('Colaborador não encontrado.', 404);
     return operator;
   };
   const periods = (operatorId) => db.prepare(
@@ -35,7 +35,7 @@ export function createTeam(db, { now = today } = {}) {
     for (const period of list) insertPeriod(operatorId, period);
   }
 
-  /** Coloca o operador na linha entre `from` e `to`, recortando o que já existia nesses dias. */
+  /** Coloca o colaborador na linha entre `from` e `to`, recortando o que já existia nesses dias. */
   function applyMove(operatorId, lineId, from, to) {
     const before = periods(operatorId);
     const next = [];
@@ -72,7 +72,7 @@ export function createTeam(db, { now = today } = {}) {
   }
 
   function uniqueName(table, name, exceptId = 0) {
-    const label = table === 'lines' ? 'uma linha' : 'um operador';
+    const label = table === 'lines' ? 'uma linha' : 'um colaborador';
     const taken = db.prepare(`SELECT id, name FROM ${table} WHERE active = 1 AND id <> ?`).all(exceptId)
       .some((row) => row.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
     if (taken) throw new InputError(`Já existe ${label} com o nome "${name}".`, 409);
@@ -117,7 +117,7 @@ export function createTeam(db, { now = today } = {}) {
       if (active) uniqueName('lines', name, line.id);
       if (line.active && !active) {
         const busy = db.prepare('SELECT 1 FROM assignments WHERE line_id = ? AND end_date >= ?').get(line.id, now());
-        if (busy) throw new InputError('Mova os operadores desta linha antes de desativá-la.', 409);
+        if (busy) throw new InputError('Mova os colaboradores desta linha antes de desativá-la.', 409);
       }
       db.prepare('UPDATE lines SET name = ?, unit = ?, daily_goal = ?, active = ? WHERE id = ?').run(
         name,
@@ -129,7 +129,7 @@ export function createTeam(db, { now = today } = {}) {
     },
 
     createOperator(input) {
-      const name = text(input.name, 'o nome do operador', { required: true, max: 40 });
+      const name = text(input.name, 'o nome do colaborador', { required: true, max: 40 });
       uniqueName('operators', name);
       const line = input.line_id ? getLine(input.line_id) : null;
       if (line && !line.active) throw new InputError('Esta linha está desativada.');
@@ -146,7 +146,7 @@ export function createTeam(db, { now = today } = {}) {
       const operator = getOperator(id);
       const active = input.active === undefined ? operator.active : Number(Boolean(input.active));
       const name = input.name === undefined ? operator.name
-        : text(input.name, 'o nome do operador', { required: true, max: 40 });
+        : text(input.name, 'o nome do colaborador', { required: true, max: 40 });
       if (active) uniqueName('operators', name, operator.id);
       transaction(db, () => {
         db.prepare('UPDATE operators SET name = ?, full_name = ?, role = ?, active = ? WHERE id = ?').run(
@@ -192,7 +192,7 @@ export function createTeam(db, { now = today } = {}) {
 
     photo(id) {
       const { photo } = getOperator(id);
-      if (!photo) throw new InputError('Operador sem foto.', 404);
+      if (!photo) throw new InputError('Colaborador sem foto.', 404);
       return Buffer.from(photo);
     },
 
@@ -205,7 +205,7 @@ export function createTeam(db, { now = today } = {}) {
 
     move(id, input) {
       const operator = getOperator(id);
-      if (!operator.active) throw new InputError('Este operador está desativado.');
+      if (!operator.active) throw new InputError('Este colaborador está desativado.');
       const line = input.line_id === null ? null : getLine(input.line_id);
       if (line && !line.active) throw new InputError('Esta linha está desativada.');
       const from = input.from ? date(input.from, 'Data de início') : now();

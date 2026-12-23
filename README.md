@@ -1,16 +1,16 @@
-# ASA-Palloma
+# Gestão de equipe
 
-Gestão de equipe por linha de produção: quem está em cada linha, histórico, calendário semanal e mensal, e produtividade por operador.
+Gestão de equipe por linha de produção: quem está em cada linha, histórico, calendário semanal e mensal, e produtividade por colaborador.
 
 ## Telas
 
-- **Equipe**: um quadro com as linhas. Arraste o cartão do operador para mudar de linha (no celular, segure e arraste). Depois de mover, dá para desfazer ou marcar "Só hoje". As linhas sem ninguém ficam recolhidas em "Ver mais" e aparecem durante o arrasto.
-- **Calendário**: gráfico com os dias de cada operador em cada linha, na semana ou no mês, e a escala por dia, onde se troca a linha, e as férias do ano, com aviso quando duas pessoas da mesma linha saem juntas.
-- **Produtividade**: lançamento da quantidade por operador e dia, com a média do período e a meta da linha.
+- **Equipe**: um quadro com as linhas. Arraste o cartão do colaborador para mudar de linha (no celular, segure e arraste). Depois de mover, dá para desfazer ou marcar "Só hoje". As linhas sem ninguém ficam recolhidas em "Ver mais" e aparecem durante o arrasto.
+- **Calendário**: gráfico com os dias de cada colaborador em cada linha, na semana ou no mês, e a escala por dia, onde se troca a linha, e as férias do ano, com aviso quando duas pessoas da mesma linha saem juntas (a partir do início da contagem).
+- **Produtividade**: lançamento da quantidade por colaborador e dia, com a média do período e a meta da linha.
 - **Pedidos**: o que foi pedido ao almoxarifado, com o dia. Cole a lista com um item por linha. Alterar ou cancelar exige um motivo e guarda a versão anterior. Dá para buscar e baixar em planilha (CSV).
-- **Cadastros**: linhas (unidade e meta) e operadores (cargo e foto) gestão da equipe e o dia em que o histórico começa a contar.
+- **Cadastros**: abre em cartões, e cada um leva à sua área: linhas (unidade e meta), colaboradores (cargo e foto), férias, pedidos, gestão da equipe e o dia em que o histórico começa a contar.
 
-Desativar uma linha ou operador mantém o histórico.
+Desativar uma linha ou colaborador mantém o histórico.
 
 ## Rodar no computador
 

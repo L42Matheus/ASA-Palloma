@@ -45,7 +45,7 @@ function columns(totals) {
 
 function chartView(data, range) {
   const people = store.operators.filter((o) => o.active || data.assignments.some((a) => a.operator_id === o.id));
-  if (!people.length) return h('p', { class: 'empty' }, 'Cadastre um operador para ver o gráfico.');
+  if (!people.length) return h('p', { class: 'empty' }, 'Cadastre um colaborador para ver o gráfico.');
   const operator = people.find((o) => o.id === selectedId) ?? people[0];
   selectedId = operator.id;
 
@@ -62,7 +62,7 @@ function chartView(data, range) {
   }
   const totals = [...days].map(([line, count]) => ({ line, days: count }));
 
-  const strip = h('div', { class: 'people', role: 'group', 'aria-label': 'Operador' }, people.map((o) => h('button', {
+  const strip = h('div', { class: 'people', role: 'group', 'aria-label': 'Colaborador' }, people.map((o) => h('button', {
     type: 'button', 'aria-pressed': String(o.id === operator.id), onclick: () => { selectedId = o.id; store.rerender(); },
   }, avatar(o), h('span', {}, o.name))));
   requestAnimationFrame(() => {
@@ -115,7 +115,7 @@ function scheduleView(data, range) {
   return [
     h('div', { class: 'actions filters' }, filter, h('span', { class: 'muted small' }, 'Toque em um dia para trocar a linha.')),
     people.length ? h('div', { class: 'scroll' }, h('table', { class: `cal ${period.mode}` },
-      h('thead', {}, h('tr', {}, h('th', { class: 'who', scope: 'col' }, 'Operador'), days.map((day) =>
+      h('thead', {}, h('tr', {}, h('th', { class: 'who', scope: 'col' }, 'Colaborador'), days.map((day) =>
         h('th', { class: dayClass(day), scope: 'col' }, h('small', {}, weekdayName(day)), Number(day.slice(8)))))),
       h('tbody', {}, people.map((operator) => h('tr', {},
         h('th', { class: 'who', scope: 'row' }, h('button', { type: 'button', onclick: () => openProfile(operator.id) }, avatar(operator, 'sm'), operator.name)),
@@ -132,10 +132,18 @@ function yearControls() {
     h('button', { type: 'button', 'aria-label': 'Próximo ano', onclick: () => go(year + 1) }, '›')));
 }
 
+// Em dezembro, o que interessa já é o ano seguinte.
+const startYear = () => { year ||= Number(store.today.slice(0, 4)) + (store.today.slice(5, 7) === '12' ? 1 : 0); };
+
+/** Férias do ano como tela própria, aberta por Cadastros. */
+export function vacationsPage() {
+  startYear();
+  return [h('div', { class: 'head' }, h('h1', {}, `Férias de ${year}`), h('div', { class: 'actions controls' }, yearControls())), vacationsView(year)];
+}
+
 export async function calendarView() {
   period.anchor ||= store.today;
-  // Em dezembro, o que interessa já é o ano seguinte.
-  year ||= Number(store.today.slice(0, 4)) + (store.today.slice(5, 7) === '12' ? 1 : 0);
+  startYear();
   const range = periodRange(period.mode, period.anchor);
   const vacations = view === 'vacations';
   const data = vacations ? null : await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
