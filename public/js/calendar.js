@@ -135,7 +135,7 @@ function yearControls() {
 // Em dezembro, o que interessa já é o ano seguinte.
 const startYear = () => { year ||= Number(store.today.slice(0, 4)) + (store.today.slice(5, 7) === '12' ? 1 : 0); };
 
-/** Férias do ano como tela própria, aberta por Cadastros. */
+/** Férias do ano como tela própria, aberta por Explorar. */
 export function vacationsPage() {
   startYear();
   return [h('div', { class: 'head' }, h('h1', {}, `Férias de ${year}`), h('div', { class: 'actions controls' }, yearControls())), vacationsView(year)];

@@ -163,10 +163,10 @@ async function hub() {
   const last = (await api('GET', '/requests')).filter((r) => !r.cancelled_at).map((r) => r.date).sort().at(-1);
   const tile = (tone, path, title, detail, open) => {
     const content = [h('span', { class: `badge ${tone}` }, icon(path)), h('b', {}, title), h('small', {}, detail)];
-    return typeof open === 'string' ? h('a', { class: 'tile', href: `#cadastros/${open}` }, content)
+    return typeof open === 'string' ? h('a', { class: 'tile', href: `#explorar/${open}` }, content)
       : h('button', { class: 'tile', type: 'button', onclick: open }, content);
   };
-  return [h('div', { class: 'head' }, h('h1', {}, 'Cadastros')), h('div', { class: 'tiles' },
+  return [h('div', { class: 'head' }, h('h1', {}, 'Explorar')), h('div', { class: 'tiles' },
     tile('blue', 'M3 20V10l6 4v-4l6 4V5h5v15zM7 17h1M11.5 17h1M16 17h1', 'Linhas de produção', count(store.activeLines.length, 'linha', 'linhas'), 'linhas'),
     tile('green', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20v-1.500a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 4.300a3.5 3.5 0 0 1 0 6.400M18 13.800a5 5 0 0 1 3.5 4.700V20', 'Colaboradores', count(store.activeOperators.length, 'pessoa', 'pessoas'), 'colaboradores'),
     tile('amber', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4', 'Férias', nextVacation(), 'ferias'),
@@ -175,8 +175,8 @@ async function hub() {
     tile('gray', 'M4 6h16v14H4zM4 10.500h16M8.5 3.500V8M15.5 3.500V8M9 15.500l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom))];
 }
 
-/** Cadastros abre em cartões; cada um leva à sua área. */
+/** Explorar abre em cartões; cada um leva à sua área. */
 export async function registryView(area) {
   if (!Object.hasOwn(AREAS, area ?? '')) return hub();
-  return [h('a', { class: 'back', href: '#cadastros' }, icon('M15 5l-7 7 7 7'), 'Cadastros'), await AREAS[area]()].flat();
+  return [h('a', { class: 'back', href: '#explorar' }, icon('M15 5l-7 7 7 7'), 'Explorar'), await AREAS[area]()].flat();
 }

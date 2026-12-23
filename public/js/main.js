@@ -12,10 +12,10 @@ const VIEWS = {
   calendario: ['Calendário', calendarView, 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8'],
   produtividade: ['Produtividade', productivityView, 'M4 20h16M7 20v-6M12 20V9M17 20V4'],
   pedidos: ['Pedidos', requestsView, 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'],
-  cadastros: ['Cadastros', registryView, 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'],
+  explorar: ['Explorar', registryView, 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z'],
 };
 const root = document.getElementById('app');
-// O endereço é #tela ou #tela/área, por exemplo #cadastros/linhas.
+// O endereço é #tela ou #tela/área, por exemplo #explorar/linhas.
 const route = () => { const [name, area] = location.hash.slice(1).split('/'); return VIEWS[name] ? [name, area] : ['equipe']; };
 let loggedIn = false;
 let drawing = 0;

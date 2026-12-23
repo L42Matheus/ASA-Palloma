@@ -8,7 +8,7 @@ Gestão de equipe por linha de produção: quem está em cada linha, histórico,
 - **Calendário**: gráfico com os dias de cada colaborador em cada linha, na semana ou no mês, e a escala por dia, onde se troca a linha, e as férias do ano, com aviso quando duas pessoas da mesma linha saem juntas (a partir do início da contagem).
 - **Produtividade**: lançamento da quantidade por colaborador e dia, com a média do período e a meta da linha.
 - **Pedidos**: o que foi pedido ao almoxarifado, com o dia. Cole a lista com um item por linha. Alterar ou cancelar exige um motivo e guarda a versão anterior. Dá para buscar e baixar em planilha (CSV).
-- **Cadastros**: abre em cartões, e cada um leva à sua área: linhas (unidade e meta), colaboradores (cargo e foto), férias, pedidos, gestão da equipe e o dia em que o histórico começa a contar.
+- **Explorar**: abre em cartões, e cada um leva à sua área: linhas (unidade e meta), colaboradores (cargo e foto), férias, pedidos, gestão da equipe e o dia em que o histórico começa a contar.
 
 Desativar uma linha ou colaborador mantém o histórico.
 
