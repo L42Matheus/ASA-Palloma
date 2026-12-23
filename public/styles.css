@@ -215,6 +215,13 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr)); gap: 12px; }
 .chips { min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .chips label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #b7bfce; border-radius: 8px; font-weight: 500; cursor: pointer; }
+/* Datas da mudança: o início em laranja cheio, o fim (opcional) só no contorno. */
+.dates .field > span { font-weight: 600; }
+.dates input { min-height: 50px; border: 2px solid var(--orange); background: #fef3e4; font-weight: 700; }
+.dates .field:first-child input { background: var(--orange); }
+.dates input::-webkit-calendar-picker-indicator { opacity: 1; cursor: pointer; }
+.dates input:focus-visible { outline-color: var(--blue); }
+
 /* Linhas em grade: botões da mesma largura, alinhados em colunas. */
 .chips.lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr)); }
 .chips.lines label { padding: 6px 10px; line-height: 1.2; font-size: .95rem; }

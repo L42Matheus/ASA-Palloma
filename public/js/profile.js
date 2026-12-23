@@ -39,7 +39,7 @@ export async function openProfile(id) {
       closeButton(close)),
     operator.active ? h('section', { class: 'box' }, h('h2', {}, 'Mover para'),
       form('Mover', [
-        h('div', { class: 'pair' },
+        h('div', { class: 'pair dates' },
           field('A partir de', h('input', { type: 'date', name: 'from', value: today, required: true })),
           field('Até (opcional)', h('input', { type: 'date', name: 'to' }))),
         linePicker(operator.line_id),
