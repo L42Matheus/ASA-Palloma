@@ -51,7 +51,7 @@ async function readPhoto(request) {
   return readBody(request);
 }
 
-export function createApp({ team, auth }) {
+export function createApp({ team, auth, version = 'dev' }) {
   const routes = [
     ['GET', /^\/api\/state$/, () => team.state()],
     ['POST', /^\/api\/lines$/, async (r) => team.createLine(await readJson(r))],
@@ -73,7 +73,7 @@ export function createApp({ team, auth }) {
   async function api(request, response, url) {
     const send = (status, body, headers = {}) => {
       response.writeHead(status, {
-        'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers,
+        'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-App-Version': version, ...headers,
       });
       response.end(JSON.stringify(body));
     };

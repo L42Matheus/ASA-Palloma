@@ -1,7 +1,8 @@
 import { transaction } from './db.js';
 import { addDays, isDate, OPEN_END, today } from './dates.js';
 
-const LINE_COLORS = 8;
+// Cores definidas no CSS (.c1 a .c20). A cor 0 é cinza, para quando todas estiverem em uso.
+const LINE_COLORS = 20;
 
 export class InputError extends Error {
   constructor(message, status = 400) {
@@ -90,6 +91,12 @@ export function createTeam(db, { now = today } = {}) {
     ).run(operatorId, lineId, from, to, JSON.stringify(before), new Date().toISOString()).lastInsertRowid);
   }
 
+  function freeColor() {
+    const used = new Set(db.prepare('SELECT color FROM lines WHERE active = 1').all().map((l) => l.color));
+    for (let color = 1; color <= LINE_COLORS; color += 1) if (!used.has(color)) return color;
+    return 0;
+  }
+
   function uniqueName(table, name, exceptId = 0) {
     const label = table === 'lines' ? 'uma linha' : 'um operador';
     const taken = db.prepare(`SELECT id, name FROM ${table} WHERE active = 1 AND id <> ?`).all(exceptId)
@@ -120,13 +127,8 @@ export function createTeam(db, { now = today } = {}) {
     createLine(input) {
       const name = text(input.name, 'o nome da linha', { required: true, max: 60 });
       uniqueName('lines', name);
-      // Cor livre primeiro; depois da oitava linha, cinza (a linha sempre aparece com o nome).
-      const used = new Set(db.prepare('SELECT color FROM lines WHERE active = 1').all().map((l) => l.color));
-      let color = 1;
-      while (color <= LINE_COLORS && used.has(color)) color += 1;
-      if (color > LINE_COLORS) color = 0;
       const id = db.prepare('INSERT INTO lines (name, unit, daily_goal, color) VALUES (?, ?, ?, ?)').run(
-        name, text(input.unit, 'A unidade', { max: 12 }) || 'un', amount(input.daily_goal, 'A meta'), color,
+        name, text(input.unit, 'A unidade', { max: 12 }) || 'un', amount(input.daily_goal, 'A meta'), freeColor(),
       ).lastInsertRowid;
       return getLine(id);
     },
@@ -280,6 +282,13 @@ export function createTeam(db, { now = today } = {}) {
           ON CONFLICT DO UPDATE SET quantity = excluded.quantity`).run(operator.id, line.id, day, quantity);
       }
       return { ok: true };
+    },
+
+    /** Dá cor própria às linhas ativas que ainda estão em cinza. */
+    fillColors() {
+      for (const { id } of db.prepare('SELECT id FROM lines WHERE active = 1 AND color = 0 ORDER BY id').all()) {
+        db.prepare('UPDATE lines SET color = ? WHERE id = ?').run(freeColor(), id);
+      }
     },
 
     /** Cadastro inicial, usado apenas quando o banco está vazio. */

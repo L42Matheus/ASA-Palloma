@@ -68,6 +68,17 @@ test('produção grava, atualiza, apaga e recusa data futura', () => {
   assert.throws(() => team.saveProduction({ ...entry, date: '2026-12-24', quantity: 1 }), /futura/);
 });
 
+test('cada linha ativa recebe cor própria, e as cinzas são corrigidas', () => {
+  for (let i = 0; i < 20; i += 1) team.createLine({ name: `Extra ${i}` });
+  const colors = () => team.state().lines.filter((l) => l.active).map((l) => l.color);
+  assert.deepEqual(colors().filter((c) => c === 0).length, 2);
+  team.updateLine(2, { active: false });
+  team.fillColors();
+  assert.equal(colors().filter((c) => c === 0).length, 1);
+  const used = colors().filter(Boolean);
+  assert.equal(new Set(used).size, used.length);
+});
+
 test('gestão da equipe: cadastro, edição e foto', () => {
   assert.equal(team.state().manager, null);
   assert.throws(() => team.setManagerPhoto(null), /antes da foto/);

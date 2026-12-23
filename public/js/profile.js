@@ -6,7 +6,7 @@ import { editOperator } from './registry.js';
 export function linePicker(selected) {
   const option = (value, checked, content) => h('label', {},
     h('input', { type: 'radio', name: 'line', value, checked }), content);
-  return h('fieldset', { class: 'chips', 'aria-label': 'Linha' },
+  return h('fieldset', { class: 'chips lines', 'aria-label': 'Linha' },
     store.activeLines.map((line) => option(line.id, line.id === selected, tag(line))),
     option('', selected === null, 'Sem linha'));
 }
@@ -39,10 +39,10 @@ export async function openProfile(id) {
       closeButton(close)),
     operator.active ? h('section', { class: 'box' }, h('h2', {}, 'Mover para'),
       form('Mover', [
-        linePicker(operator.line_id),
         h('div', { class: 'pair' },
           field('A partir de', h('input', { type: 'date', name: 'from', value: today, required: true })),
           field('Até (opcional)', h('input', { type: 'date', name: 'to' }))),
+        linePicker(operator.line_id),
       ], async (data) => {
         await moveOperator(operator, pickedLine(data), { from: data.get('from'), to: data.get('to') });
         close();

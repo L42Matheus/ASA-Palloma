@@ -22,8 +22,15 @@ if (process.env.SEED_JSON && team.seed(JSON.parse(process.env.SEED_JSON))) {
   console.log('Cadastro inicial criado.');
 }
 
+team.fillColors();
+
 const secret = db.prepare("SELECT value FROM settings WHERE key = 'session_secret'").get().value;
-const app = createApp({ team, auth: createAuth({ password, secret, secure: onRailway }) });
+const app = createApp({
+  team,
+  auth: createAuth({ password, secret, secure: onRailway }),
+  // Muda a cada publicação; as páginas abertas usam isso para se atualizar.
+  version: process.env.RAILWAY_DEPLOYMENT_ID || 'dev',
+});
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   const { lines, operators } = team.state();

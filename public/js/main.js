@@ -1,4 +1,4 @@
-import { api, attempt, field, form, h, toast } from './ui.js';
+import { api, attempt, field, form, h, isOutdated, toast } from './ui.js';
 import { refresh, store } from './store.js';
 import { boardView } from './board.js';
 import { calendarView } from './calendar.js';
@@ -69,11 +69,15 @@ async function start() {
   await refresh();
 }
 
-window.addEventListener('hashchange', () => { window.scrollTo(0, 0); store.rerender(); });
+window.addEventListener('hashchange', () => {
+  if (isOutdated()) { window.location.reload(); return; }
+  window.scrollTo(0, 0);
+  store.rerender();
+});
 window.addEventListener('session-ended', showLogin);
 // Ao voltar para a aba, busca o que mudou em outro aparelho (e a virada do dia).
 document.addEventListener('visibilitychange', () => {
   const busy = document.querySelector('dialog') || document.activeElement?.matches('input');
-  if (!document.hidden && loggedIn && !busy) refresh().catch(() => {});
+  if (!document.hidden && loggedIn && !busy) refresh().then(() => { if (isOutdated()) window.location.reload(); }).catch(() => {});
 });
 start().catch((error) => { if (loggedIn) { showLogin(); toast(error.message); } });

@@ -12,6 +12,11 @@ export function h(tag, props = {}, ...children) {
   return element;
 }
 
+let loadedVersion;
+let outdated = false;
+/** Há uma versão nova do app no servidor desde que esta página foi aberta? */
+export const isOutdated = () => outdated;
+
 export async function api(method, path, body) {
   const isBlob = body instanceof Blob;
   let response;
@@ -23,6 +28,11 @@ export async function api(method, path, body) {
     });
   } catch {
     throw new Error('Sem conexão. Verifique a internet e tente de novo.');
+  }
+  const version = response.headers.get('X-App-Version');
+  if (version) {
+    loadedVersion ??= version;
+    outdated = version !== loadedVersion;
   }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && path !== '/login') window.dispatchEvent(new Event('session-ended'));
