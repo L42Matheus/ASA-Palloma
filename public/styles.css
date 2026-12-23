@@ -159,7 +159,7 @@ main { max-width: 1480px; margin: auto; padding: 24px 24px 96px; }
 .people { display: flex; gap: 6px; margin-bottom: 14px; padding: 3px; overflow-x: auto; }
 .people button { flex: none; display: grid; justify-items: center; gap: 4px; min-width: 76px; padding: 8px 6px 6px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: .85rem; font-weight: 500; }
 .people button:hover { border-color: var(--rule); }
-.people button[aria-pressed=true] { background: var(--orange); font-weight: 600; }
+.people button[aria-pressed=true] { background: var(--blue); color: #fff; font-weight: 600; }
 .chart { max-width: 720px; margin: 22px 0 10px; }
 .plot { position: relative; height: 220px; margin-left: 26px; }
 .tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
