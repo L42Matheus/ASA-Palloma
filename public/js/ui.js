@@ -70,22 +70,6 @@ export function avatar(operator, size = '') {
 
 export const tag = (line) => h('span', { class: `tag c${line.color}` }, h('i', { class: 'dot' }), line.name);
 
-/** Siglas de três letras, usadas onde o nome da linha não cabe. */
-export function abbreviations(lines) {
-  const result = new Map();
-  const used = new Set();
-  for (const line of lines) {
-    const plain = line.name.normalize('NFD').replace(/[^\p{L}\p{N} ]/gu, '').toUpperCase();
-    const words = plain.split(' ').filter(Boolean);
-    const options = [plain.replace(/ /g, '').slice(0, 3), words.map((w) => w[0]).join('').slice(0, 3),
-      ...Array.from({ length: 99 }, (_, i) => plain.slice(0, 2) + (i + 2))];
-    const pick = options.find((option) => option && !used.has(option)) || '?';
-    used.add(pick);
-    result.set(line.id, pick);
-  }
-  return result;
-}
-
 // Datas são sempre texto AAAA-MM-DD; o cálculo é feito em UTC para não mudar de dia.
 const utc = (date) => new Date(`${date}T00:00:00Z`);
 const format = (options) => {

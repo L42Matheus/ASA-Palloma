@@ -5,7 +5,7 @@ Gestão de equipe por linha de produção: quem está em cada linha, histórico,
 ## Telas
 
 - **Equipe**: um quadro com as linhas. Arraste o cartão do operador para mudar de linha (no celular, segure e arraste). Depois de mover, dá para desfazer ou marcar "Só hoje".
-- **Calendário**: semana ou mês, com a linha de cada operador por dia. Toque em um dia para trocar.
+- **Calendário**: gráfico com os dias de cada operador em cada linha, na semana ou no mês, e a escala por dia, onde se troca a linha de um dia.
 - **Produtividade**: lançamento da quantidade por operador e dia, com a média do período e a meta da linha.
 - **Cadastros**: linhas (unidade e meta) e operadores (cargo e foto) e gestão da equipe.
 

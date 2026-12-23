@@ -1,10 +1,14 @@
-import { abbreviations, addDays, api, avatar, closeButton, form, formatNumber, h, isWeekend, longDate, openDialog,
-  periodControls, periodRange, tag, weekdayName } from './ui.js';
+import { addDays, api, avatar, closeButton, daysBetween, form, h, isWeekend, longDate, openDialog,
+  periodControls, periodRange, shortDate, tag, weekdayName } from './ui.js';
 import { moveOperator, store } from './store.js';
 import { linePicker, openProfile, pickedLine } from './profile.js';
 
 const period = { mode: 'week', anchor: '' };
+let view = 'chart'; // 'chart' (dias por linha) ou 'schedule' (escala por dia)
+let selectedId = 0;
 let lineFilter = '';
+
+const plural = (count) => `${count} ${count === 1 ? 'dia' : 'dias'}`;
 
 function editDay(operator, day, lineId) {
   openDialog(`${operator.name}, ${longDate(day)}`, (close) => [
@@ -21,34 +25,83 @@ function editDay(operator, day, lineId) {
   ]);
 }
 
-export async function calendarView() {
-  period.anchor ||= store.today;
-  const range = periodRange(period.mode, period.anchor);
-  const data = await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
+/** Gráfico de colunas: uma coluna por linha, altura em dias. */
+function columns(totals) {
+  const highest = Math.max(5, ...totals.map((t) => t.days));
+  const step = highest <= 5 ? 1 : highest <= 10 ? 2 : 5;
+  const top = Math.ceil(highest / step) * step;
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const percent = (value) => `${(value / top) * 100}%`;
+  return h('div', { class: 'chart' },
+    h('div', { class: 'plot' },
+      ticks.map((value) => h('div', { class: 'tick', style: `bottom:${percent(value)}`, 'aria-hidden': 'true' }, h('span', { class: 'num' }, value))),
+      h('div', { class: 'cols' }, totals.map(({ line, days }) => h('div', {
+        class: `col c${line.color}`, title: `${line.name}: ${plural(days)}`,
+      }, h('b', { class: 'num' }, days), h('i', { style: `height:${percent(days)}` }))))),
+    h('div', { class: 'names' }, totals.map(({ line }) => h('span', {}, line.name))));
+}
+
+function chartView(data, range) {
+  const people = store.operators.filter((o) => o.active || data.assignments.some((a) => a.operator_id === o.id));
+  if (!people.length) return h('p', { class: 'empty' }, 'Cadastre um operador para ver o gráfico.');
+  const operator = people.find((o) => o.id === selectedId) ?? people[0];
+  selectedId = operator.id;
+
+  // Trechos do período em ordem, já cortados nas bordas da semana ou do mês.
+  const stretches = data.assignments.filter((a) => a.operator_id === operator.id).map((a) => ({
+    line: store.line(a.line_id),
+    from: a.start_date < range.from ? range.from : a.start_date,
+    to: a.end_date > range.to ? range.to : a.end_date,
+  })).sort((a, b) => a.from.localeCompare(b.from));
+  const days = new Map();
+  for (const { line, from, to } of stretches) {
+    if (from > store.today) continue;
+    days.set(line, (days.get(line) || 0) + daysBetween(from, to < store.today ? to : store.today));
+  }
+  const totals = [...days].map(([line, count]) => ({ line, days: count }));
+
+  const strip = h('div', { class: 'people', role: 'group', 'aria-label': 'Operador' }, people.map((o) => h('button', {
+    type: 'button', 'aria-pressed': String(o.id === operator.id), onclick: () => { selectedId = o.id; store.rerender(); },
+  }, avatar(o), h('span', {}, o.name))));
+  requestAnimationFrame(() => {
+    const chosen = strip.querySelector('[aria-pressed=true]');
+    strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2;
+  });
+
+  return [strip, h('section', { class: 'panel' },
+    h('header', {}, h('h2', {}, `Dias de ${operator.name} em cada linha`),
+      operator.active && h('button', { class: 'btn', type: 'button', onclick: () => openProfile(operator.id) }, 'Mover')),
+    totals.length ? columns(totals) : h('p', { class: 'empty' }, 'Nenhum dia trabalhado em linha neste período.'),
+    totals.length ? h('p', { class: 'muted small' }, 'Dias corridos até hoje, contando fim de semana.') : null,
+    stretches.length ? h('div', { class: 'box' }, h('h2', {}, 'Por onde passou'), h('ol', { class: 'history' }, stretches.map(({ line, from, to }) =>
+      h('li', {}, tag(line), h('span', { class: 'muted num' }, from === to ? shortDate(from) : `${shortDate(from)} a ${shortDate(to)}`,
+        from > store.today ? ' (programado)' : ''))))) : null)];
+}
+
+function scheduleView(data, range) {
   const days = [];
   for (let day = range.from; day <= range.to; day = addDays(day, 1)) days.push(day);
-  const short = abbreviations(store.lines);
   const lineOn = (operatorId, day) => data.assignments.find((a) =>
     a.operator_id === operatorId && a.start_date <= day && a.end_date >= day)?.line_id ?? null;
-  const quantities = new Map(data.production.map((p) => [`${p.operator_id}/${p.line_id}/${p.date}`, p.quantity]));
-
   if (lineFilter && !store.line(Number(lineFilter))) lineFilter = '';
   const present = new Set(data.assignments.filter((a) => !lineFilter || a.line_id === Number(lineFilter)).map((a) => a.operator_id));
   const people = store.operators.filter((o) => present.has(o.id) || (o.active && !lineFilter));
-  const shownLines = store.lines.filter((l) => l.active || data.assignments.some((a) => a.line_id === l.id));
   const dayClass = (day) => `${isWeekend(day) ? 'weekend' : ''} ${day === store.today ? 'today' : ''}`;
 
-  const cell = (operator, day) => {
-    const lineId = lineOn(operator.id, day);
-    const line = lineId && store.line(lineId);
-    const quantity = line && quantities.get(`${operator.id}/${line.id}/${day}`);
-    const amount = quantity === undefined || !line ? '' : `${formatNumber(quantity)} ${line.unit}`;
-    const title = `${operator.name}, ${longDate(day)}: ${line ? line.name : 'sem linha'}${amount && `, ${amount}`}`;
-    return h('td', { class: dayClass(day) }, h('button', {
-      class: `slot ${line ? `on c${line.color}` : ''}`, type: 'button', title, 'aria-label': title,
-      disabled: !operator.active, onclick: () => editDay(operator, day, lineId),
-    }, line && [h('span', { class: 'full' }, line.name), h('span', { class: 'abbr' }, short.get(line.id))],
-    amount && period.mode === 'week' && h('small', { class: 'num' }, amount)));
+  const row = (operator) => {
+    const lines = days.map((day) => lineOn(operator.id, day));
+    return days.map((day, index) => {
+      const line = lines[index] && store.line(lines[index]);
+      const starts = line && lines[index - 1] !== line.id;
+      const ends = line && lines[index + 1] !== line.id;
+      let length = 1;
+      while (starts && lines[index + length] === line.id) length += 1;
+      const title = `${operator.name}, ${longDate(day)}: ${line ? line.name : 'sem linha'}`;
+      return h('td', { class: dayClass(day) }, h('button', {
+        class: `slot ${line ? `on c${line.color}` : ''} ${starts ? 'starts' : ''} ${ends ? 'ends' : ''}`, type: 'button',
+        title, 'aria-label': title, disabled: !operator.active, onclick: () => editDay(operator, day, lines[index]),
+      }), starts && h('span', { class: 'run', style: `width:${length * 100}%`, 'aria-hidden': 'true' }, h('span', {}, line.name)));
+    });
   };
 
   const filter = h('select', { class: 'picker', 'aria-label': 'Filtrar por linha', onchange: (event) => { lineFilter = event.target.value; store.rerender(); } },
@@ -56,16 +109,29 @@ export async function calendarView() {
   filter.value = lineFilter;
 
   return [
-    h('div', { class: 'head' },
-      h('div', {}, h('h1', {}, range.label), h('p', { class: 'muted' }, 'Toque em um dia para trocar a linha do operador.')),
-      h('div', { class: 'actions' }, filter, periodControls(period, store.today, () => store.rerender()))),
-    h('ul', { class: 'legend' }, shownLines.map((line) => h('li', {}, tag(line), h('span', { class: 'muted small' }, short.get(line.id))))),
+    h('div', { class: 'actions filters' }, filter, h('span', { class: 'muted small' }, 'Toque em um dia para trocar a linha.')),
     people.length ? h('div', { class: 'scroll' }, h('table', { class: `cal ${period.mode}` },
       h('thead', {}, h('tr', {}, h('th', { class: 'who', scope: 'col' }, 'Operador'), days.map((day) =>
         h('th', { class: dayClass(day), scope: 'col' }, h('small', {}, weekdayName(day)), Number(day.slice(8)))))),
       h('tbody', {}, people.map((operator) => h('tr', {},
         h('th', { class: 'who', scope: 'row' }, h('button', { type: 'button', onclick: () => openProfile(operator.id) }, avatar(operator, 'sm'), operator.name)),
-        days.map((day) => cell(operator, day)))))))
+        row(operator))))))
       : h('p', { class: 'empty' }, 'Ninguém nesta linha no período.'),
+  ];
+}
+
+export async function calendarView() {
+  period.anchor ||= store.today;
+  const range = periodRange(period.mode, period.anchor);
+  const data = await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
+  const views = [['chart', 'Gráfico'], ['schedule', 'Escala por dia']];
+  return [
+    h('div', { class: 'head' }, h('h1', {}, range.label),
+      h('div', { class: 'actions' },
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Visualização' }, views.map(([key, label]) => h('button', {
+          type: 'button', 'aria-pressed': String(view === key), onclick: () => { view = key; store.rerender(); },
+        }, label))),
+        periodControls(period, store.today, () => store.rerender()))),
+    view === 'chart' ? chartView(data, range) : scheduleView(data, range),
   ];
 }
