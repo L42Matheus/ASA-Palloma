@@ -167,9 +167,10 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
   .top-in { min-height: 48px; padding: 0 12px; justify-content: space-between; }
   .top .link { min-height: 44px; }
   /* Menu fixo embaixo, ao alcance do polegar e com todas as telas visíveis. */
-  .tabs { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--rule); }
-  .tabs a { gap: 2px; align-content: center; min-height: 60px; padding: 0; color: var(--muted); font-size: clamp(.7rem, 3.4vw, .85rem); border-bottom: 0; }
-  .tabs a[aria-current] { color: var(--blue); border-top-color: var(--corn); }
+  .tabs { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--blue); box-shadow: 0 -4px 16px rgb(23 32 56 / .22); }
+  .tabs a { gap: 2px; align-content: center; min-height: 60px; padding: 0; color: #d4dcf4; font-size: clamp(.7rem, 3.4vw, .85rem); border-bottom: 0; }
+  .tabs a[aria-current] { color: var(--corn); background: #162d70; border-top-color: var(--corn); }
+  .tabs a:focus-visible { outline-offset: -4px; }
   .tabs svg { display: block; }
   #toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
