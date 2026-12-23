@@ -1,4 +1,4 @@
-import { api, avatar, formatNumber, h, longDate, parseNumber, periodControls, periodRange, toast } from './ui.js';
+import { api, avatar, formatNumber, fullDate, h, longDate, parseNumber, periodControls, periodRange, toast } from './ui.js';
 import { store } from './store.js';
 import { editLine } from './registry.js';
 
@@ -34,17 +34,21 @@ function entryRow(operator, line, quantity) {
   return h('div', { class: 'entry' }, h('label', { for: input.id }, avatar(operator, 'sm'), operator.name), input, status);
 }
 
+/** Antes do início da contagem a tela só mostra as linhas, sem campos para preencher. */
+const notStarted = () => Boolean(store.count_from) && entryDay < store.count_from;
+
 async function entryPanels() {
   const data = await api('GET', `/calendar?from=${entryDay}&to=${entryDay}`);
   const panels = store.lines.map((line) => {
-    const recorded = new Map(data.production.filter((p) => p.line_id === line.id).map((p) => [p.operator_id, p.quantity]));
+    const recorded = new Map(data.production.filter((p) => !notStarted() && p.line_id === line.id).map((p) => [p.operator_id, p.quantity]));
     const ids = new Set([...data.assignments.filter((a) => a.line_id === line.id && !store.vacationOn(a.operator_id, entryDay)).map((a) => a.operator_id), ...recorded.keys()]);
     const people = store.operators.filter((o) => ids.has(o.id));
     return people.length ? h('section', { class: `panel c${line.color}` },
       h('header', {}, h('h2', { class: 'tag' }, h('i', { class: 'dot' }), line.name), h('button', { class: 'link small', type: 'button', disabled: !line.active,
         'aria-label': `Mudar unidade e meta de ${line.name}`, onclick: () => editLine(line) },
       `${line.unit}, ${line.daily_goal ? `meta ${formatNumber(line.daily_goal)}` : 'sem meta'}`)),
-      people.map((o) => entryRow(o, line, recorded.get(o.id)))) : null;
+      people.map((o) => (notStarted() ? h('div', { class: 'entry' }, h('span', { class: 'person' }, avatar(o, 'sm'), o.name))
+        : entryRow(o, line, recorded.get(o.id))))) : null;
   }).filter(Boolean);
   return panels.length ? h('div', { class: 'panels' }, panels) : h('p', { class: 'empty' }, 'Ninguém alocado em uma linha neste dia.');
 }
@@ -52,7 +56,8 @@ async function entryPanels() {
 let results = h('div');
 async function drawResults() {
   const range = periodRange(period.mode, period.anchor);
-  const { production } = await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
+  const data = await api('GET', `/calendar?from=${range.from}&to=${range.to}`);
+  const production = data.production.filter((p) => p.date >= (store.count_from ?? ''));
   const panels = store.lines.map((line) => {
     const totals = new Map();
     for (const entry of production.filter((p) => p.line_id === line.id)) {
@@ -81,7 +86,8 @@ async function drawResults() {
     h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Resultado por colaborador'), h('p', { class: 'muted' }, range.label)),
       periodControls(period, store.today, () => drawResults().catch((error) => toast(error.message)))),
     panels.length ? h('div', { class: 'panels' }, panels)
-      : h('p', { class: 'empty' }, 'Nenhuma produção lançada neste período. Preencha as quantidades acima para ver o resultado.'));
+      : h('p', { class: 'empty' }, store.count_from > store.today ? `Os resultados aparecem a partir de ${fullDate(store.count_from)}.`
+        : 'Nenhuma produção lançada neste período. Preencha as quantidades acima para ver o resultado.'));
 }
 
 export async function productivityView() {
@@ -91,9 +97,12 @@ export async function productivityView() {
   const [entries] = await Promise.all([entryPanels(), drawResults()]);
   return [
     h('div', { class: 'head' },
-      h('div', {}, h('h1', {}, 'Lançar produção'), h('p', { class: 'muted' }, `Quantidade de cada colaborador em ${longDate(entryDay)}. Salva sozinho ao sair do campo.`)),
+      h('div', {}, h('h1', {}, 'Lançar produção'), h('p', { class: 'muted' }, notStarted() ? `Linhas de ${longDate(entryDay)}.`
+        : `Quantidade de cada colaborador em ${longDate(entryDay)}. Salva sozinho ao sair do campo.`)),
       h('input', { class: 'picker', type: 'date', 'aria-label': 'Dia do lançamento', value: entryDay, max: store.today,
         onchange: (event) => { if (event.target.value) { entryDay = event.target.value; store.rerender(); } } })),
+    notStarted() ? h('div', { class: 'warning notice' }, h('b', {}, `Os lançamentos começam em ${longDate(store.count_from)}.`),
+      h('p', {}, 'Ao mover alguém na Equipe, a pessoa passa para a nova linha aqui também.')) : null,
     entries, results,
   ];
 }

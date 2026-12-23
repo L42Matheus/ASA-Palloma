@@ -18,6 +18,7 @@ export async function openProfile(id) {
   if (!history) return;
   const { today } = store;
   const periods = store.counted(history.periods);
+  const production = history.production.filter((entry) => entry.date >= (store.count_from ?? ''));
   const days = new Map();
   for (const period of periods) {
     const count = store.workedDays(id, period.start_date, period.end_date ?? today);
@@ -54,8 +55,8 @@ export async function openProfile(id) {
     periods.length ? h('section', { class: 'box' }, h('h2', {}, 'Histórico'),
       h('ul', { class: 'history' }, periods.map((period) => h('li', {}, tag(store.line(period.line_id)),
         h('span', { class: 'num muted' }, describe(period), period.start_date > today ? ' (programado)' : ''))))) : null,
-    history.production.length ? h('section', { class: 'box' }, h('h2', {}, 'Produção lançada'),
-      h('ul', { class: 'history' }, history.production.map((entry) => {
+    production.length ? h('section', { class: 'box' }, h('h2', {}, 'Produção lançada'),
+      h('ul', { class: 'history' }, production.map((entry) => {
         const line = store.line(entry.line_id);
         return h('li', {}, h('span', {}, fullDate(entry.date), ' ', h('span', { class: 'muted' }, line.name)),
           h('b', { class: 'num' }, `${formatNumber(entry.quantity)} ${line.unit}`));
