@@ -104,7 +104,28 @@ function receiptList(request) {
     h('p', { class: 'small' }, h('b', {}, fullDate(receipt.date)), `, recebido por ${receipt.received_by}. Registrado em ${when(receipt.created_at)}`),
     itemList(receipt.items.map(({ index, quantity }) => ({ quantity, description: request.items[index].description }))),
     receipt.cancelled_at ? h('p', { class: 'error small' }, `Cancelada em ${when(receipt.cancelled_at)}. Motivo: ${receipt.cancel_reason}`)
-      : request.cancelled_at ? null : h('button', { class: 'link', type: 'button', onclick: () => cancelReceipt(receipt) }, 'Cancelar entrega'))));
+      : request.cancelled_at || request.deleted_at ? null : h('button', { class: 'link', type: 'button', onclick: () => cancelReceipt(receipt) }, 'Cancelar entrega'))));
+}
+
+function deleteRequest(request) {
+  openDialog('Excluir pedido', (close) => [
+    h('header', {}, h('div', {}, h('h2', {}, `Excluir pedido ${request.id}?`),
+      h('p', { class: 'muted' }, 'Ele sai da lista, da planilha e do resumo do mês. Para ver ou restaurar, escolha "Excluídos" em Situação.')), closeButton(close)),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn delete', type: 'button', onclick: () => attempt(async () => {
+        await api('DELETE', `/requests/${request.id}`);
+        close();
+        await store.rerender();
+        toast('Pedido excluído.', ['Desfazer', () => restoreRequest(request)]);
+      }) }, 'Excluir'),
+      h('button', { class: 'btn', type: 'button', onclick: close }, 'Voltar')),
+  ]);
+}
+
+async function restoreRequest(request) {
+  await api('POST', `/requests/${request.id}/restore`);
+  await store.rerender();
+  toast('Pedido restaurado.');
 }
 
 function requestCard(request) {
@@ -113,7 +134,7 @@ function requestCard(request) {
   return h('article', { class: `panel request ${request.cancelled_at ? 'cancelled' : ''}` },
     h('header', {}, h('div', {}, h('h2', {}, longDate(request.date)),
       h('p', { class: 'muted small' }, `Pedido ${request.id}, por ${request.requested_by}. Registrado em ${when(request.created_at)}`)),
-    h('b', { class: `status ${request.status}` }, STATUS[request.status])),
+    h('b', { class: `status ${request.deleted_at ? 'cancelled' : request.status}` }, request.deleted_at ? 'Excluído' : STATUS[request.status])),
     h('ul', { class: 'items' }, request.items.map((item) => h('li', {},
       h('b', { class: 'num' }, item.quantity === null ? '' : formatNumber(item.quantity)),
       h('span', {}, item.description, !received ? null : h('small', { class: item.done ? 'ok' : 'muted' },
@@ -123,9 +144,12 @@ function requestCard(request) {
       request.changes.map((change) => h('div', { class: 'change' },
         h('p', { class: 'small' }, h('b', {}, change.kind === 'cancel' ? 'Cancelado' : 'Alterado'), ` em ${when(change.created_at)}. Motivo: ${change.reason}`),
         change.kind === 'edit' ? [h('p', { class: 'muted small' }, `Antes: ${fullDate(change.before.date)}, por ${change.before.requested_by}`), itemList(change.before.items)] : null))) : null,
-    ['pending', 'partial'].includes(request.status) ? h('button', { class: 'btn primary wide receive', type: 'button', onclick: () => receiveRequest(request) }, 'Registrar entrega') : null,
-    h('div', { class: 'actions' }, action('Repetir', () => editRequest({ items: request.items })),
-      request.cancelled_at ? null : [received ? null : action('Alterar', () => editRequest({ request })), action('Cancelar', () => cancelRequest(request))]));
+    request.deletions.length ? h('p', { class: 'muted small log' }, request.deletions.map(({ kind, at }) => `${kind === 'delete' ? 'Excluído' : 'Restaurado'} em ${when(at)}.`).join(' ')) : null,
+    request.deleted_at ? h('div', { class: 'actions' }, action('Restaurar', () => attempt(() => restoreRequest(request)))) : null,
+    !request.deleted_at && ['pending', 'partial'].includes(request.status) ? h('button', { class: 'btn primary wide receive', type: 'button', onclick: () => receiveRequest(request) }, 'Registrar entrega') : null,
+    request.deleted_at ? null : h('div', { class: 'actions' }, action('Repetir', () => editRequest({ items: request.items })),
+      request.cancelled_at ? null : [received ? null : action('Alterar', () => editRequest({ request })), action('Cancelar', () => cancelRequest(request))],
+      h('button', { class: 'link remove', type: 'button', onclick: () => deleteRequest(request) }, 'Excluir')));
 }
 
 export async function requestsView() {
@@ -141,12 +165,12 @@ export async function requestsView() {
   });
   const filter = (key, props) => h('input', { ...props, value: filters[key], oninput: (event) => { filters[key] = event.target.value; search(); } });
   const situation = h('select', { onchange: (event) => { filters.status = event.target.value; search(); } },
-    [['', 'Todos'], ['open', 'A receber'], ['received', 'Recebidos'], ['cancelled', 'Cancelados']].map(([value, label]) => h('option', { value }, label)));
+    [['', 'Todos'], ['open', 'A receber'], ['received', 'Recebidos'], ['cancelled', 'Cancelados'], ['deleted', 'Excluídos']].map(([value, label]) => h('option', { value }, label)));
   situation.value = filters.status;
   draw(await api('GET', `/requests?${query()}`));
   return [
     h('div', { class: 'head' },
-      h('div', {}, h('h1', {}, 'Pedidos ao almoxarifado'), h('p', { class: 'muted' }, 'Tudo o que foi pedido, com o dia. Nada é apagado.')),
+      h('div', {}, h('h1', {}, 'Pedidos ao almoxarifado'), h('p', { class: 'muted' }, 'Tudo o que foi pedido, com o dia. Os excluídos continuam guardados.')),
       h('button', { class: 'btn primary wide', type: 'button', onclick: () => editRequest() }, 'Novo pedido')),
     h('div', { class: 'search' },
       field('Buscar item', filter('q', { type: 'search', placeholder: 'sal, extrato, saco' })),

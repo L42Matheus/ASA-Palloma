@@ -16,9 +16,21 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
   const find = (id) => {
     const row = db.prepare('SELECT * FROM requests WHERE id = ?').get(Number(id) || 0);
     if (!row) throw new InputError('Pedido não encontrado.', 404);
+    if (row.deleted_at) throw new InputError('Este pedido está excluído. Restaure antes de mexer nele.', 409);
     if (row.cancelled_at) throw new InputError('Este pedido já foi cancelado.', 409);
     return row;
   };
+
+  /** Exclui ou restaura, guardando quando cada coisa aconteceu. */
+  function setDeleted(id, deleted) {
+    const row = db.prepare('SELECT * FROM requests WHERE id = ?').get(Number(id) || 0);
+    if (!row) throw new InputError('Pedido não encontrado.', 404);
+    if (Boolean(row.deleted_at) === deleted) throw new InputError(deleted ? 'Este pedido já foi excluído.' : 'Este pedido não está excluído.', 409);
+    const at = clock();
+    const log = [...JSON.parse(row.deletions), { kind: deleted ? 'delete' : 'restore', at }];
+    db.prepare('UPDATE requests SET deleted_at = ?, deletions = ? WHERE id = ?').run(deleted ? at : null, JSON.stringify(log), row.id);
+    return { id: row.id };
+  }
 
   function read(input) {
     const day = date(input.date, 'Data');
@@ -61,9 +73,10 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
   }
 
   const requests = {
-    /** `status`: 'open' (falta chegar algo), 'received' ou 'cancelled'. */
+    /** `status`: 'open' (falta chegar algo), 'received', 'cancelled' ou 'deleted'. Excluídos só aparecem no último. */
     list({ from, to, q, status } = {}) {
-      const rows = db.prepare('SELECT * FROM requests WHERE date BETWEEN ? AND ? ORDER BY date DESC, id DESC').all(
+      const rows = db.prepare(`SELECT * FROM requests WHERE date BETWEEN ? AND ?
+        AND deleted_at IS ${status === 'deleted' ? 'NOT ' : ''}NULL ORDER BY date DESC, id DESC`).all(
         from ? date(from, 'Data de início') : '0000-01-01', to ? date(to, 'Data final') : '9999-12-31',
       );
       const changes = Map.groupBy(db.prepare('SELECT * FROM request_changes ORDER BY id').all(), (c) => c.request_id);
@@ -72,12 +85,12 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
       return rows.map((row) => {
         const receipts = (deliveries.get(row.id) || []).map(({ request_id: _, ...r }) => ({ ...r, items: JSON.parse(r.items) }));
         const items = delivery(JSON.parse(row.items), receipts);
-        return { ...row, items, receipts, status: statusOf(row, items, receipts) };
+        return { ...row, deletions: JSON.parse(row.deletions), items, receipts, status: statusOf(row, items, receipts) };
       }).map((row) => ({
         ...row,
         changes: (changes.get(row.id) || []).map(({ kind, reason, before, created_at: at }) =>
           ({ kind, reason, created_at: at, before: JSON.parse(before) })),
-      })).filter((row) => !status || (status === 'open' ? ['pending', 'partial'].includes(row.status) : row.status === status)).filter((row) => row.items.some((item) => words.every((word) => plain(item.description).includes(word)))
+      })).filter((row) => !status || status === 'deleted' || (status === 'open' ? ['pending', 'partial'].includes(row.status) : row.status === status)).filter((row) => row.items.some((item) => words.every((word) => plain(item.description).includes(word)))
         || (words.length > 0 && words.every((word) => plain(row.requested_by).includes(word))));
     },
 
@@ -111,6 +124,9 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
       return { id: row.id };
     },
 
+    remove: (id) => setDeleted(id, true),
+    restore: (id) => setDeleted(id, false),
+
     receive(id, input) {
       const row = find(id);
       const day = date(input.date, 'Data');
@@ -137,6 +153,7 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
       const row = db.prepare('SELECT * FROM receipts WHERE id = ?').get(Number(id) || 0);
       if (!row) throw new InputError('Entrega não encontrada.', 404);
       if (row.cancelled_at) throw new InputError('Esta entrega já foi cancelada.', 409);
+      find(row.request_id);
       const reason = text(input.reason, 'o motivo do cancelamento', { required: true, max: 200 });
       db.prepare('UPDATE receipts SET cancelled_at = ?, cancel_reason = ? WHERE id = ?').run(clock(), reason, row.id);
       return { id: row.id };
@@ -156,7 +173,7 @@ export function createRequests(db, { now = today, clock = () => new Date().toISO
           lines.push([String(row.id), day(row.date), row.requested_by,
             item.quantity === null ? '' : String(item.quantity).replace('.', ','), item.description,
             item.quantity === null ? (item.done ? 'Sim' : 'Não') : String(item.received).replace('.', ','), arrivals,
-            stamp.format(new Date(row.created_at)), STATUS[row.status], notes]);
+            stamp.format(new Date(row.created_at)), row.deleted_at ? 'Excluído' : STATUS[row.status], notes]);
         });
       }
       return `\uFEFF${lines.map((line) => line.map(cell).join(';')).join('\r\n')}\r\n`;

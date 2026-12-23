@@ -222,6 +222,10 @@ details { margin-top: 10px; }
 summary { min-height: 40px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .change { padding: 8px 0 8px 12px; border-left: 3px solid var(--orange); }
 
+.link.remove { color: var(--danger); }
+.btn.delete { border-color: var(--danger); background: var(--danger); color: #fff; }
+.log { margin-top: 10px; }
+
 /* Situação e entregas do pedido */
 .status { flex: none; align-self: flex-start; padding: 3px 10px; border-radius: 99px; background: #fdeedb; font-size: .85rem; font-weight: 600; }
 .status.received { background: #dcf3e9; color: #005c43; }

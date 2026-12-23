@@ -7,7 +7,7 @@ Gestão de equipe por linha de produção: quem está em cada linha, histórico,
 - **Equipe**: um quadro com as linhas. Arraste o cartão do colaborador para mudar de linha (no celular, segure e arraste). Depois de mover, dá para desfazer ou marcar "Só hoje". As linhas sem ninguém ficam recolhidas em "Ver mais" e aparecem durante o arrasto.
 - **Calendário**: gráfico com os dias de cada colaborador em cada linha, na semana ou no mês, e a escala por dia, onde se troca a linha, e as férias do ano, com aviso quando duas pessoas da mesma linha saem juntas (a partir do início da contagem).
 - **Produtividade**: lançamento da quantidade por colaborador e dia, com a média do período e a meta da linha.
-- **Pedidos**: o que foi pedido ao almoxarifado, com o dia. Cole a lista com um item por linha. Alterar ou cancelar exige um motivo e guarda a versão anterior. O recebimento pode ser parcial e fica com o dia e quem recebeu. Dá para buscar e baixar em planilha (CSV).
+- **Pedidos**: o que foi pedido ao almoxarifado, com o dia. Cole a lista com um item por linha. Alterar ou cancelar exige um motivo e guarda a versão anterior. O recebimento pode ser parcial e fica com o dia e quem recebeu. Excluir tira o pedido das listas, da planilha e do resumo, mas ele fica em "Excluídos" e pode ser restaurado. Dá para buscar e baixar em planilha (CSV).
 - **Explorar**: abre em cartões, e cada um leva à sua área: linhas (unidade e meta), colaboradores (cargo e foto), férias, faltas e atestados (com quem pode cobrir), quem sabe operar cada linha, pedidos, resumo do mês em PDF, gestora e o dia em que o histórico começa a contar.
 
 Desativar uma linha ou colaborador mantém o histórico.

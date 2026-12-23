@@ -255,3 +255,20 @@ test('resumo em PDF sai mesmo com muitos pedidos', async () => {
   const pdf = await summaryPdf(createSummary(db, requests, { now: () => day })('2026-12'));
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
 });
+
+test('pedido excluído sai das listas, fica guardado e pode ser restaurado', () => {
+  const requests = createRequests(openDatabase(':memory:'), { now: () => day });
+  const base = { date: day, requested_by: 'Carla', items: [{ quantity: 1, description: 'sal' }] };
+  const { id } = requests.create(base);
+  requests.cancel(id, { reason: 'repetido' });
+  requests.remove(id);
+  assert.equal(requests.list().length, 0);
+  assert.ok(!requests.csv({}).includes('sal'));
+  assert.equal(requests.list({ status: 'deleted' }).length, 1);
+  assert.throws(() => requests.edit(id, { ...base, reason: 'x' }), /excluído/);
+  assert.throws(() => requests.remove(id), /já foi excluído/);
+  requests.restore(id);
+  const [saved] = requests.list();
+  assert.equal(saved.status, 'cancelled');
+  assert.deepEqual(saved.deletions.map((d) => d.kind), ['delete', 'restore']);
+});
