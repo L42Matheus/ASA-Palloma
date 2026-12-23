@@ -7,11 +7,15 @@ function card(operator) {
   const away = store.awayOn(operator.id, store.today);
   const since = store.count_from > operator.since ? store.count_from : operator.since;
   let detail = operator.role;
-  if (away) detail = away.kind === 'falta' && away.end_date === store.today ? 'falta hoje' : `${away.kind === 'vacation' ? 'de férias' : away.kind} até ${shortDate(away.end_date)}`;
-  else if (operator.line_id !== null && operator.until) detail = `até ${shortDate(operator.until)}`;
+  if (away) {
+    const until = away.end_date > store.today ? ` até ${shortDate(away.end_date)}` : '';
+    detail = { vacation: 'De férias', falta: until ? 'Falta' : 'Faltou', atestado: 'Atestado' }[away.kind] + until;
+  } else if (operator.line_id !== null && operator.until) detail = `até ${shortDate(operator.until)}`;
   else if (operator.line_id !== null) detail = `${since > store.today ? 'conta de' : 'desde'} ${shortDate(since)}`;
-  return h('button', { class: `card ${away ? 'away' : ''}`, type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
-    avatar(operator), h('span', {}, h('b', {}, operator.name), detail && h('small', {}, detail)));
+  const alert = away && away.kind !== 'vacation';
+  return h('button', { class: `card ${alert ? 'absent' : away ? 'away' : ''}`, type: 'button', 'data-id': operator.id, onclick: () => openProfile(operator.id) },
+    avatar(operator), h('span', {}, h('b', {}, operator.name), detail && h('small', {}, detail)),
+    alert && h('i', { class: 'alert', 'aria-hidden': 'true' }, '!'));
 }
 
 let showEmpty = false;

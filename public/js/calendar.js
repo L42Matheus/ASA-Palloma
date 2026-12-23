@@ -81,7 +81,7 @@ function chartView(data, range) {
 }
 
 // Na escala, a ausência ocupa o lugar da linha.
-const AWAY = { vacation: { id: 'vacation', name: 'Férias', color: 0 }, falta: { id: 'falta', name: 'Falta', color: 0 }, atestado: { id: 'atestado', name: 'Atestado', color: 0 } };
+const AWAY = { vacation: { id: 'vacation', name: 'Férias', color: 0 }, falta: { id: 'falta', name: 'Falta', color: 'absent' }, atestado: { id: 'atestado', name: 'Atestado', color: 'absent' } };
 
 function scheduleView(data, range) {
   const days = [];
