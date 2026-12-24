@@ -6,6 +6,7 @@ import { requestsView } from './requests.js';
 import { absencesPage } from './absences.js';
 import { skillsPage } from './skills.js';
 import { summaryPage } from './summary.js';
+import { CLOCK_ICON, clockUrl, editClock } from './clock.js';
 
 const UNITS = ['kg', 'cx', 'pct', 'fardo', 'un'];
 
@@ -182,7 +183,8 @@ async function hub() {
     tile('purple', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', 'Pedidos ao almoxarifado', open ? `${open} a receber` : requests.length ? 'Tudo recebido' : 'Nenhum pedido ainda', 'pedidos'),
     tile('orange', 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7', 'Resumo do mês', `PDF de ${month}`, 'resumo'),
     tile('pink', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21v-1.5a5.5 5.5 0 0 1 5.5-5.5h4a5.5 5.5 0 0 1 5.5 5.5V21', 'Gestora', store.manager?.name ?? 'Ninguém cadastrado', editManager),
-    tile('gray', 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8M9 15.5l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom))];
+    tile('gray', 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8M9 15.5l2 2 4-4', 'Início da contagem', store.count_from ? fullDate(store.count_from) : 'Desde o primeiro registro', editCountFrom),
+    tile('blue', CLOCK_ICON, 'Bater ponto', clockUrl() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', editClock))];
 }
 
 /** Explorar abre em cartões; cada um leva à sua área. */

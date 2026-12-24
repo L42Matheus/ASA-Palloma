@@ -1,7 +1,7 @@
 import { addDays, api, attempt, shortDate, toast } from './ui.js';
 
 export const store = {
-  today: '', count_from: null, clock_url: null, manager: null, lines: [], operators: [], vacations: [], absences: [], skills: [], rerender: () => {},
+  today: '', count_from: null, manager: null, lines: [], operators: [], vacations: [], absences: [], skills: [], rerender: () => {},
   get activeLines() { return this.lines.filter((l) => l.active); },
   get activeOperators() { return this.operators.filter((o) => o.active); },
   line(id) { return this.lines.find((l) => l.id === id); },

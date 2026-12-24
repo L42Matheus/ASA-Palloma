@@ -39,7 +39,6 @@ const app = createApp({
   summary: createSummary(db, requests),
   vacations: createVacations(db),
   auth: createAuth({ password, secret, secure: onRailway }),
-  clockUrl: process.env.CLOCK_URL || null,
   // Muda a cada publicação; as páginas abertas usam isso para se atualizar.
   version: process.env.RAILWAY_DEPLOYMENT_ID || 'dev',
 });

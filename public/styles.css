@@ -314,7 +314,7 @@ dialog::backdrop { background: rgb(23 32 56 / .55); }
 #toast .link { min-height: 40px; color: var(--corn); }
 
 /* Sem espaço para o nome do app ao lado do menu e do botão de ponto. */
-@media (min-width: 721px) and (max-width: 940px) { .brand { display: none; } .top-in { gap: 12px; } }
+@media (min-width: 721px) and (max-width: 940px) { .top-in:has(.clock) { gap: 12px; } .top-in:has(.clock) .brand { display: none; } }
 @media (max-width: 720px) {
   main { padding: 16px 12px calc(150px + env(safe-area-inset-bottom)); }
   .top-in { min-height: 56px; padding: 0 12px; gap: 12px; }

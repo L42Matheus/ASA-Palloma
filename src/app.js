@@ -52,9 +52,9 @@ async function readPhoto(request) {
   return readBody(request);
 }
 
-export function createApp({ team, requests, vacations, absences, skills, summary, auth, clockUrl = null, version = 'dev' }) {
+export function createApp({ team, requests, vacations, absences, skills, summary, auth, version = 'dev' }) {
   const routes = [
-    ['GET', /^\/api\/state$/, () => ({ ...team.state(), clock_url: clockUrl })],
+    ['GET', /^\/api\/state$/, () => team.state()],
     ['POST', /^\/api\/lines$/, async (r) => team.createLine(await readJson(r))],
     ['PATCH', /^\/api\/lines\/(\d+)$/, async (r, [id]) => team.updateLine(id, await readJson(r))],
     ['POST', /^\/api\/operators$/, async (r) => team.createOperator(await readJson(r))],
