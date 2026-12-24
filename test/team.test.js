@@ -105,7 +105,7 @@ test('nomes repetidos, datas inválidas e carga inicial repetida são recusados'
 });
 
 test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
-  const app = createApp({ team, auth: createAuth({ password: 'certa', secret: 's', secure: false }) });
+  const app = createApp({ team, clockUrl: 'https://ponto.example/', auth: createAuth({ password: 'certa', secret: 's', secure: false }) });
   await new Promise((resolve) => app.listen(0, resolve));
   t.after(() => { app.closeAllConnections(); app.close(); });
   const base = `http://localhost:${app.address().port}`;
@@ -118,7 +118,9 @@ test('a API exige senha e bloqueia tentativas repetidas', async (t) => {
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
 
   const cookie = (await login('certa')).headers.get('set-cookie').split(';')[0];
-  assert.equal((await fetch(`${base}/api/state`, { headers: { cookie } })).status, 200);
+  const state = await fetch(`${base}/api/state`, { headers: { cookie } });
+  assert.equal(state.status, 200);
+  assert.equal((await state.json()).clock_url, 'https://ponto.example/');
   assert.equal((await fetch(`${base}/api/state`, { headers: { cookie: cookie.slice(0, -1) + 'x' } })).status, 401);
 
   for (let i = 0; i < 10; i += 1) assert.equal((await login('errada')).status, 401);

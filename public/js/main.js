@@ -14,6 +14,7 @@ const VIEWS = {
   pedidos: ['Pedidos', requestsView, 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'],
   explorar: ['Explorar', registryView, 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z'],
 };
+const CLOCK = 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2';
 const root = document.getElementById('app');
 // O endereço é #tela ou #tela/área, por exemplo #explorar/linhas.
 const route = () => { const [name, area] = location.hash.slice(1).split('/'); return VIEWS[name] ? [name, area] : ['equipe']; };
@@ -33,6 +34,8 @@ async function render() {
     h('div', { class: 'top' }, h('div', { class: 'top-in' }, h('span', { class: 'brand' }, 'Gestão de equipe'),
       h('nav', { class: 'tabs', 'aria-label': 'Telas' }, Object.entries(VIEWS).map(([key, [label, , path]]) =>
         h('a', { href: `#${key}`, 'aria-current': key === name ? 'page' : null }, icon(path), label))),
+      // Abre o site do ponto em outra aba; a batida é feita lá, por cada pessoa.
+      store.clock_url && h('a', { class: 'clock', href: store.clock_url, target: '_blank', rel: 'noopener noreferrer' }, icon(CLOCK), 'Bater ponto'),
       h('button', { class: 'link', type: 'button', onclick: () => attempt(async () => { await api('POST', '/logout'); showLogin(); }) }, 'Sair'))),
     h('main', {}, content));
   const table = document.querySelector('.scroll');

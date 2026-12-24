@@ -29,6 +29,7 @@ npm test
 | `APP_PASSWORD` | Obrigatória. Senha de acesso. Trocar a senha encerra as sessões abertas. |
 | `DATA_DIR` | Pasta do banco SQLite. No Railway, o caminho do volume é usado automaticamente. |
 | `SEED_JSON` | Opcional. Cadastro inicial, usado só com o banco vazio: `[{"name":"Linha","unit":"kg","operators":[{"name":"Nome"}]}]` |
+| `CLOCK_URL` | Opcional. Endereço do site de ponto. Com ele, o botão "Bater ponto" aparece no topo de todas as telas e abre o site em outra aba. |
 | `APP_TZ` | Fuso horário. Padrão: `America/Fortaleza`. |
 
 ## Railway
