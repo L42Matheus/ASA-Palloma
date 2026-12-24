@@ -5,6 +5,7 @@ import { calendarView } from './calendar.js';
 import { productivityView } from './productivity.js';
 import { registryView } from './registry.js';
 import { requestsView } from './requests.js';
+import { clockButton } from './clock.js';
 
 // Nome, tela e desenho do ícone (caminho SVG de 24x24) usado no menu do celular.
 const VIEWS = {
@@ -33,6 +34,7 @@ async function render() {
     h('div', { class: 'top' }, h('div', { class: 'top-in' }, h('span', { class: 'brand' }, 'Gestão de equipe'),
       h('nav', { class: 'tabs', 'aria-label': 'Telas' }, Object.entries(VIEWS).map(([key, [label, , path]]) =>
         h('a', { href: `#${key}`, 'aria-current': key === name ? 'page' : null }, icon(path), label))),
+      clockButton(),
       h('button', { class: 'link', type: 'button', onclick: () => attempt(async () => { await api('POST', '/logout'); showLogin(); }) }, 'Sair'))),
     h('main', {}, content));
   const table = document.querySelector('.scroll');
